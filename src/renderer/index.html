@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nhutnqShareFiles</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>nhutnqShareFiles</h1>
+      <span class="tagline">LAN only · 100% private · no cloud</span>
+      <span id="version" class="version"></span>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="folders-title">
+        <div class="panel-head">
+          <h2 id="folders-title">Folders</h2>
+          <button id="add-folder" class="btn btn-primary btn-small" type="button">+ Add folder</button>
+        </div>
+        <p id="folders-msg" class="msg" role="status" aria-live="polite" hidden></p>
+        <p id="folders-empty" class="empty" hidden>Add a folder to start sharing.</p>
+        <ul id="folder-list" class="folder-list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="server-title">
+        <h2 id="server-title">Server</h2>
+        <div id="firewall-tip" class="tip" role="note" hidden>
+          <p>
+            <strong>Heads-up:</strong> the first time you start the server, Windows Firewall will ask for
+            access. Allow it on <strong>Private networks</strong> only, never Public.
+          </p>
+          <button id="firewall-tip-ok" class="btn btn-small btn-secondary" type="button">Got it</button>
+        </div>
+        <button class="btn btn-primary" type="button" disabled>▶ Start Server</button>
+      </section>
+    </main>
+
+    <footer class="stats-bar" aria-label="Stats">
+      <span>● 0 devices</span>
+      <span>↓ 0 B/s</span>
+      <span>⏱ 00:00:00</span>
+    </footer>
+
+    <script src="folders.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>

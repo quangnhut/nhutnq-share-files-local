@@ -1,0 +1,27 @@
+{
+  "name": "nhutnq-share-files",
+  "productName": "nhutnqShareFiles",
+  "version": "0.1.0",
+  "description": "Turn your Windows PC into a fast LAN file server. LAN only, 100% private, no cloud.",
+  "main": "src/main/main.js",
+  "type": "commonjs",
+  "private": true,
+  "scripts": {
+    "postinstall": "install-electron",
+    "dev": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quangnhut/nhutnq-share-files-local.git"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "electron": "^45.5.0",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1"
+  }
+}

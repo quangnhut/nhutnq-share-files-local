@@ -1,0 +1,26 @@
+'use strict';
+
+// Sandboxed preload: only `electron` and a few Node built-ins are available,
+// so channel names are inlined here (keep them in sync with src/shared/ipc-channels.js).
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  getAppInfo: () => ipcRenderer.invoke('app:info'),
+  firewallTip: {
+    shouldShow: () => ipcRenderer.invoke('firewallTip:get'),
+    dismiss: () => ipcRenderer.invoke('firewallTip:dismiss'),
+  },
+  shares: {
+    list: () => ipcRenderer.invoke('shares:list'),
+    /** @param {string | null} folder  a path, or null to open the folder picker */
+    add: (folder = null) => ipcRenderer.invoke('shares:add', folder),
+    rename: (id, name) => ipcRenderer.invoke('shares:rename', id, name),
+    remove: (id) => ipcRenderer.invoke('shares:remove', id),
+    /** @returns {() => void} unsubscribe */
+    onChanged: (cb) => {
+      const listener = (_e, list) => cb(list);
+      ipcRenderer.on('shares:changed', listener);
+      return () => ipcRenderer.removeListener('shares:changed', listener);
+    },
+  },
+});
