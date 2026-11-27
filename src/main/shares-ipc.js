@@ -6,6 +6,8 @@ const { ipcMain, dialog, BrowserWindow } = require('electron');
 const IPC = require('../shared/ipc-channels');
 const { ShareError } = require('./shares');
 
+const MAX_FOLDERS_PER_ADD = 100;
+
 /** Turn ShareErrors into `{ error }` results the UI can show; rethrow anything unexpected. */
 async function asResult(fn) {
   try {
@@ -27,10 +29,9 @@ function registerSharesIpc(shares) {
 
   ipcMain.handle(IPC.SHARES_LIST, () => shares.listShares());
 
-  // `folder` is a path, or null to pick folders with the system dialog.
-  ipcMain.handle(IPC.SHARES_ADD, async (event, folder) => {
-    let folders;
-    if (folder === null) {
+  // `folders`: null → pick with the system dialog; an array of paths → drag & drop (plan 05).
+  ipcMain.handle(IPC.SHARES_ADD, async (event, folders) => {
+    if (folders === null) {
       const win = BrowserWindow.fromWebContents(event.sender);
       const picked = await dialog.showOpenDialog(win, {
         title: 'Choose folders to share',
@@ -38,21 +39,12 @@ function registerSharesIpc(shares) {
       });
       if (picked.canceled) return { added: [], skipped: [] };
       folders = picked.filePaths;
-    } else if (typeof folder === 'string') {
-      folders = [folder];
-    } else {
-      return { added: [], skipped: [{ path: String(folder), reason: 'No folder given.' }] };
     }
+    if (!Array.isArray(folders)) return { added: [], skipped: [] };
 
-    const added = [];
-    const skipped = [];
-    for (const f of folders) {
-      const r = await asResult(() => shares.addShare(f));
-      if (r.ok) added.push(r.value);
-      else skipped.push({ path: f, reason: r.error });
-    }
-    if (added.length) await broadcast();
-    return { added, skipped };
+    const result = await shares.addMany(folders.slice(0, MAX_FOLDERS_PER_ADD));
+    if (result.added.length) await broadcast();
+    return result;
   });
 
   ipcMain.handle(IPC.SHARES_RENAME, async (_e, id, name) => {

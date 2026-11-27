@@ -396,3 +396,53 @@ main {
   background: var(--primary);
   color: var(--primary-text);
 }
+
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  pointer-events: none; /* drag events keep reaching the document underneath */
+}
+
+.drop-overlay[hidden] {
+  display: none;
+}
+
+.drop-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 3px dashed var(--primary);
+  border-radius: 16px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 48px;
+  z-index: 20;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  transform: translateX(-50%);
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+.toast-error {
+  border-color: var(--danger);
+}

@@ -2,10 +2,12 @@
 
 // Sandboxed preload: only `electron` and a few Node built-ins are available,
 // so channel names are inlined here (keep them in sync with src/shared/ipc-channels.js).
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   getAppInfo: () => ipcRenderer.invoke('app:info'),
+  /** Real disk path of a dropped File (File.path is gone in sandboxed renderers). */
+  getPathForFile: (file) => webUtils.getPathForFile(file),
   firewallTip: {
     shouldShow: () => ipcRenderer.invoke('firewallTip:get'),
     dismiss: () => ipcRenderer.invoke('firewallTip:dismiss'),
@@ -13,7 +15,9 @@ contextBridge.exposeInMainWorld('api', {
   shares: {
     list: () => ipcRenderer.invoke('shares:list'),
     /** @param {string | null} folder  a path, or null to open the folder picker */
-    add: (folder = null) => ipcRenderer.invoke('shares:add', folder),
+    add: (folder = null) => ipcRenderer.invoke('shares:add', folder === null ? null : [folder]),
+    /** @param {string[]} paths  e.g. from a drag & drop */
+    addMany: (paths) => ipcRenderer.invoke('shares:add', paths),
     rename: (id, name) => ipcRenderer.invoke('shares:rename', id, name),
     remove: (id) => ipcRenderer.invoke('shares:remove', id),
     /** @returns {() => void} unsubscribe */

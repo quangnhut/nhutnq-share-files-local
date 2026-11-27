@@ -132,3 +132,38 @@ test('defaultName', () => {
   assert.strictEqual(defaultName('/home/me/Music', 'linux'), 'Music');
   assert.strictEqual(defaultName('/', 'linux'), 'Root');
 });
+
+test('addMany: adds folders, skips files / missing / duplicates with a code and reason', async () => {
+  const { root, mk, shares } = setup();
+  const a = mk('Movies');
+  const b = mk('Music');
+  const file = path.join(root, 'a.txt');
+  fs.writeFileSync(file, 'x');
+  await shares.addShare(b);
+
+  const { added, skipped } = await shares.addMany([a, file, path.join(root, 'nope'), b, a]);
+  assert.deepStrictEqual(
+    added.map((s) => s.name),
+    ['Movies']
+  );
+  assert.deepStrictEqual(
+    skipped.map((s) => [path.basename(s.path), s.code, s.reason]),
+    [
+      ['a.txt', 'NOT_A_FOLDER', 'Not a folder.'],
+      ['nope', 'NOT_FOUND', 'Folder not found.'],
+      ['Music', 'ALREADY_SHARED', 'Already shared.'],
+      ['Movies', 'ALREADY_SHARED', 'Already shared.'], // same folder twice in one drop
+    ]
+  );
+  assert.strictEqual(shares.getShares().length, 2);
+});
+
+test('addMany: non-array or non-string entries are skipped, not thrown', async () => {
+  const { shares } = setup();
+  assert.deepStrictEqual(await shares.addMany('nope'), { added: [], skipped: [] });
+  const r = await shares.addMany([42, null]);
+  assert.deepStrictEqual(
+    r.skipped.map((s) => s.code),
+    ['INVALID', 'INVALID']
+  );
+});

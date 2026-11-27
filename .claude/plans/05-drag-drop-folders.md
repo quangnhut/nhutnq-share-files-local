@@ -17,10 +17,10 @@ Dropping one or more folders anywhere on the window adds them as shares. Dropped
 - Stop Electron from navigating to a dropped file: the `will-navigate` guard from plan 01, plus `preventDefault` on `drop`.
 
 ## Steps
-- [ ] Preload `getPathForFile`
-- [ ] `shares.addMany` + tests (mix of dir, file, missing, duplicate)
-- [ ] Overlay + drop handling in the renderer
-- [ ] Toast component (reused by other plans)
+- [x] Preload `getPathForFile`
+- [x] `shares.addMany` + tests (mix of dir, file, missing, duplicate). Lives in `shares.js`, and the existing `shares:add` channel uses it for both the folder picker (`null`) and drops (an array), so there is no second loop in IPC
+- [x] Overlay + drop handling in the renderer. Hides on `dragleave` with `relatedTarget === null` (left the window / Esc), plus a 1 s no-`dragover` safety net. Counting enter/leave pairs got stuck on cancel
+- [x] Toast component (reused by other plans)
 
 ## Acceptance criteria
 - Dragging 2 folders from Explorer adds both, with no dialog

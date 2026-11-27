@@ -96,6 +96,25 @@ function createShareManager({ store, platform = process.platform }) {
     return share;
   }
 
+  /**
+   * Add several folders (folder picker, drag & drop). Never throws for bad input:
+   * each path either lands in `added` or in `skipped` with a code and a user-facing reason.
+   * @param {unknown} folders
+   */
+  async function addMany(folders) {
+    const added = [];
+    const skipped = [];
+    for (const f of Array.isArray(folders) ? folders : []) {
+      try {
+        added.push(await addShare(f));
+      } catch (err) {
+        if (!(err instanceof ShareError)) throw err;
+        skipped.push({ path: String(f), code: err.code, reason: err.message });
+      }
+    }
+    return { added, skipped };
+  }
+
   async function renameShare(id, name) {
     const clean = typeof name === 'string' ? name.trim().slice(0, MAX_NAME_LENGTH) : '';
     if (!clean) throw new ShareError('INVALID', 'Name cannot be empty.');
@@ -118,7 +137,7 @@ function createShareManager({ store, platform = process.platform }) {
     save(shares.filter((s) => s.id !== id));
   }
 
-  return { getShares, listShares, addShare, renameShare, removeShare };
+  return { getShares, listShares, addShare, addMany, renameShare, removeShare };
 }
 
 module.exports = { createShareManager, defaultName, ShareError };
