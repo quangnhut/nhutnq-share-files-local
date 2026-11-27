@@ -19,8 +19,8 @@ Start on the configured port. If it's busy, try the next ones up to 19 more. Rep
 
 ## Steps
 - [x] `listen.js` + `test/server/listen.test.js` (occupy 2 ports with dummy servers → gets the 3rd; all occupied → readable error; non-EADDRINUSE error rejects; cap at 65535; EACCES retried). The error has `code: 'PORTS_IN_USE'`.
-- [ ] Use it in `server.start()`. Expose `requestedPort` and `port` in the status. → **done in plan 03** (`server.js` doesn't exist yet)
-- [ ] Renderer note when `port !== requestedPort` → **done in plan 03** (needs the Start button)
+- [x] Use it in `server.start()`. Expose `requestedPort` and `port` in the status. (done in plan 03)
+- [x] Renderer note when `port !== requestedPort` (done in plan 03)
 
 Verified so far: with another process on 3000, `listenWithFallback` with the real defaults binds `0.0.0.0:3001` and serves requests.
 

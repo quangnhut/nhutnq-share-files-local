@@ -11,4 +11,8 @@ module.exports = Object.freeze({
   SHARES_RENAME: 'shares:rename',
   SHARES_REMOVE: 'shares:remove',
   SHARES_CHANGED: 'shares:changed', // main → renderer push
+  SERVER_START: 'server:start',
+  SERVER_STOP: 'server:stop',
+  SERVER_STATUS: 'server:status',
+  SERVER_STATUS_CHANGED: 'server:statusChanged', // main → renderer push
 });

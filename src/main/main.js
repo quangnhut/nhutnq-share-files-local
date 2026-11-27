@@ -8,6 +8,8 @@ const { createSettingsStore } = require('./settings');
 const { installOutboundGuard } = require('./outbound-guard');
 const { createShareManager } = require('./shares');
 const { registerSharesIpc } = require('./shares-ipc');
+const { createFileServer } = require('./server/server');
+const { registerServerControl } = require('./server-control');
 
 app.setName(APP_NAME);
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
@@ -73,9 +75,14 @@ if (!app.requestSingleInstanceLock()) {
       settings.save({ ...settings.load(), firewallTipDismissed: true });
     });
 
-    // shares.getShares is handed to the file server in plan 03.
     const shares = createShareManager({ store: settings });
     registerSharesIpc(shares);
+
+    const fileServer = createFileServer({
+      getShares: shares.getShares,
+      getPort: () => settings.load().port,
+    });
+    registerServerControl(fileServer);
 
     createWindow();
   });

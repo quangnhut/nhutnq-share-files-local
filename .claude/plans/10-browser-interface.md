@@ -38,7 +38,7 @@ A directory URL without a trailing slash gets a 301 to add it.
 All of `file-server-security.md`: path resolution through `safe-path.js`, HTML escaping, CSP header, generic errors.
 
 ## Steps
-- [ ] `safe-path.js` + exhaustive traversal tests
+- [x] `safe-path.js` + exhaustive traversal tests (done in plan 03). Plan 03 also left a bare `listing.js` / `download.js` / `html.js` to build on.
 - [ ] `router.js` with the route table, 301 trailing slash, 404/405
 - [ ] `listing.js` (template literal + `escapeHtml`), sorting, hidden-file filter, pagination + tests
 - [ ] `download.js` with Range/ETag/304 + tests (full, range, suffix range, invalid range, HEAD)

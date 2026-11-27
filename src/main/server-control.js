@@ -1,0 +1,48 @@
+'use strict';
+
+// Start/stop state machine for the file server + its IPC (plan 03).
+//   stopped → starting → running → stopping → stopped,  starting → error
+// Clicks while starting/stopping are ignored.
+
+const { ipcMain, BrowserWindow } = require('electron');
+const IPC = require('../shared/ipc-channels');
+
+/**
+ * @param {ReturnType<typeof import('./server/server').createFileServer>} fileServer
+ */
+function registerServerControl(fileServer) {
+  /** @type {{ state: 'stopped'|'starting'|'running'|'stopping'|'error', port: number|null, requestedPort: number|null, startedAt: number|null, error: string|null }} */
+  let status = { state: 'stopped', port: null, requestedPort: null, startedAt: null, error: null };
+
+  function set(next) {
+    status = { ...status, ...next };
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.SERVER_STATUS_CHANGED, status);
+    return status;
+  }
+
+  async function start() {
+    if (status.state !== 'stopped' && status.state !== 'error') return status;
+    set({ state: 'starting', error: null });
+    try {
+      const { port, requestedPort } = await fileServer.start();
+      return set({ state: 'running', port, requestedPort, startedAt: fileServer.status().startedAt });
+    } catch (err) {
+      return set({ state: 'error', port: null, startedAt: null, error: err.message });
+    }
+  }
+
+  async function stop() {
+    if (status.state !== 'running') return status;
+    set({ state: 'stopping' });
+    await fileServer.stop();
+    return set({ state: 'stopped', port: null, startedAt: null });
+  }
+
+  ipcMain.handle(IPC.SERVER_START, start);
+  ipcMain.handle(IPC.SERVER_STOP, stop);
+  ipcMain.handle(IPC.SERVER_STATUS, () => status);
+
+  return { start, stop, getStatus: () => status };
+}
+
+module.exports = { registerServerControl };

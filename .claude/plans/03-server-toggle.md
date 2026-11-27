@@ -26,14 +26,14 @@ One button starts and stops the HTTP server. Its label, colour and status always
 - `scripts/serve-dev.js <folder> [port]` runs the server without Electron for curl testing.
 
 ## Steps
-- [ ] `server.js` start/stop/status + `test/server/server.test.js` (start on port 0, request, stop, port freed, stop while a download is streaming)
-- [ ] `router.js` skeleton: `/` → share list, `/s/:id/*` → listing/download (detailed in plan 10), else 404
-- [ ] State machine + IPC in main
-- [ ] Renderer button bound to the pushed status
-- [ ] `scripts/serve-dev.js`
-- [ ] From plan 08: listen via `listenWithFallback` (`src/main/server/listen.js`), put `requestedPort` + `port` in the status, and show "Port 3000 was busy — using 3002" in the renderer
-- [ ] From plan 12: wrap the router in `withLanGuard`, keep `onReject` entries in a small in-memory list
-- [ ] From plan 02: pass `shares.getShares` to the server; verify a removed share returns 404 without a restart
+- [x] `server.js` start/stop/status + `test/server/server.test.js` (start on port 0, request, stop, port freed, stop while a download is streaming)
+- [x] `router.js` skeleton: `/` → share list, `/s/:id/*` → listing/download (detailed in plan 10), else 404. Pulled forward from plan 10 because serving files needs it: `safe-path.js` + traversal tests, a bare `listing.js` and `download.js`
+- [x] State machine + IPC in main
+- [x] Renderer button bound to the pushed status
+- [x] `scripts/serve-dev.js`
+- [x] From plan 08: listen via `listenWithFallback` (`src/main/server/listen.js`), put `requestedPort` + `port` in the status, and show "Port 3000 was busy — using 3002" in the renderer
+- [x] From plan 12: wrap the router in `withLanGuard`, keep `onReject` entries in a small in-memory list
+- [x] From plan 02: pass `shares.getShares` to the server; verify a removed share returns 404 without a restart
 
 ## Acceptance criteria
 - Click Start: the button becomes **Stop Server** within 1 s and the URL works from a phone

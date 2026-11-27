@@ -37,7 +37,14 @@
           </p>
           <button id="firewall-tip-ok" class="btn btn-small btn-secondary" type="button">Got it</button>
         </div>
-        <button class="btn btn-primary" type="button" disabled>▶ Start Server</button>
+        <div class="server-row">
+          <button id="server-toggle" class="btn btn-primary btn-toggle" type="button">▶ Start Server</button>
+          <p id="server-status" class="server-status" role="status" aria-live="polite">Stopped</p>
+        </div>
+        <p id="server-note" class="msg" hidden></p>
+        <p id="server-hint" class="msg" hidden>
+          No folders shared yet. Add one so devices have something to browse.
+        </p>
       </section>
     </main>
 
@@ -48,6 +55,7 @@
     </footer>
 
     <script src="folders.js"></script>
+    <script src="server.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

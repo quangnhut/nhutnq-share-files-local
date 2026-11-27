@@ -1,0 +1,68 @@
+'use strict';
+
+// The LAN file server: start/stop/status. No Electron imports (testable in plain Node).
+
+const http = require('http');
+const { withLanGuard } = require('./lan-guard');
+const { listenWithFallback } = require('./listen');
+const { createRouter } = require('./router');
+
+const MAX_REJECTIONS = 50;
+
+/**
+ * @param {{
+ *   getShares: () => { id: string, name: string, path: string }[],
+ *   getPort: () => number,               // requested base port, read at each start
+ *   host?: string,
+ *   getRemoteAddress?: (req: import('http').IncomingMessage) => string | undefined, // tests only
+ * }} deps
+ */
+function createFileServer({ getShares, getPort, host = '0.0.0.0', getRemoteAddress }) {
+  /** @type {http.Server | null} */
+  let server = null;
+  let port = null;
+  let requestedPort = null;
+  let startedAt = null;
+  /** Recent requests refused by the LAN guard, newest last (diagnostics). */
+  const rejections = [];
+
+  function onReject(info) {
+    rejections.push(info);
+    if (rejections.length > MAX_REJECTIONS) rejections.shift();
+  }
+
+  /** @returns {Promise<{ port: number, requestedPort: number }>} */
+  async function start() {
+    if (server) throw new Error('Server is already running.');
+    requestedPort = getPort();
+    const s = http.createServer(withLanGuard(createRouter({ getShares }), { onReject, getRemoteAddress }));
+    s.requestTimeout = 0; // large uploads (plan 11) can take a long time
+    s.headersTimeout = 30_000;
+    s.keepAliveTimeout = 5_000;
+    port = await listenWithFallback(s, { host, startPort: requestedPort });
+    server = s;
+    startedAt = Date.now();
+    return { port, requestedPort };
+  }
+
+  /** Stops accepting connections and cuts open ones (keep-alive, running downloads). */
+  async function stop() {
+    if (!server) return;
+    const s = server;
+    server = null;
+    port = null;
+    startedAt = null;
+    await new Promise((resolve) => {
+      s.close(() => resolve());
+      s.closeAllConnections();
+    });
+  }
+
+  function status() {
+    return { running: !!server, port, requestedPort, startedAt };
+  }
+
+  return { start, stop, status, rejections: () => [...rejections] };
+}
+
+module.exports = { createFileServer };

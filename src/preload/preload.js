@@ -23,4 +23,15 @@ contextBridge.exposeInMainWorld('api', {
       return () => ipcRenderer.removeListener('shares:changed', listener);
     },
   },
+  server: {
+    start: () => ipcRenderer.invoke('server:start'),
+    stop: () => ipcRenderer.invoke('server:stop'),
+    status: () => ipcRenderer.invoke('server:status'),
+    /** @returns {() => void} unsubscribe */
+    onStatus: (cb) => {
+      const listener = (_e, status) => cb(status);
+      ipcRenderer.on('server:statusChanged', listener);
+      return () => ipcRenderer.removeListener('server:statusChanged', listener);
+    },
+  },
 });
