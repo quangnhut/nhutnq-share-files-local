@@ -20,10 +20,10 @@ While the server runs, show one URL per active IPv4 interface, each with Copy an
 - **No interfaces:** show "No network connection — connect to Wi-Fi to share" plus `http://localhost:<port>` for local testing.
 
 ## Steps
-- [ ] `network.js` + `test/main/network.test.js` (inject a fake `networkInterfaces`: Wi-Fi + vEthernet + loopback + APIPA → correct order/filter)
-- [ ] IPC `network:urls` (invoke + push) and polling while running
-- [ ] Renderer URL list with Copy/Open
-- [ ] `shell.openExternal` allow-list in main
+- [x] `network.js` + `test/main/network.test.js` (inject a fake `networkInterfaces`: Wi-Fi + vEthernet + loopback + APIPA → correct order/filter)
+- [x] IPC `network:urls` (invoke + push) and polling while running
+- [x] Renderer URL list with Copy/Open
+- [x] `shell.openExternal` allow-list in main
 
 ## Acceptance criteria
 - On a laptop with Wi-Fi + Hyper-V, the Wi-Fi URL is first and marked Recommended, and vEthernet is dimmed

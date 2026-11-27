@@ -325,3 +325,74 @@ main {
 .server-status.msg-error {
   color: var(--danger);
 }
+
+.urls {
+  margin-top: 16px;
+}
+
+.urls[hidden] {
+  display: none;
+}
+
+.urls-help {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+.url-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.url-row.is-primary {
+  border-color: var(--primary);
+}
+
+.url-row.is-virtual {
+  opacity: 0.6;
+}
+
+.url-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.url {
+  overflow: hidden;
+  font-family: ui-monospace, Consolas, monospace;
+  text-overflow: ellipsis;
+  user-select: all;
+}
+
+.url-row.is-primary .url {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.url-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.badge-ok {
+  background: var(--primary);
+  color: var(--primary-text);
+}

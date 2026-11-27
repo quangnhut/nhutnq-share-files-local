@@ -10,6 +10,7 @@ const { createShareManager } = require('./shares');
 const { registerSharesIpc } = require('./shares-ipc');
 const { createFileServer } = require('./server/server');
 const { registerServerControl } = require('./server-control');
+const { registerNetworkIpc } = require('./network-ipc');
 
 app.setName(APP_NAME);
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
@@ -83,6 +84,7 @@ if (!app.requestSingleInstanceLock()) {
       getPort: () => settings.load().port,
     });
     registerServerControl(fileServer);
+    registerNetworkIpc({ getPort: () => fileServer.status().port });
 
     createWindow();
   });

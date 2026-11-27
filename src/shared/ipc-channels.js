@@ -15,4 +15,7 @@ module.exports = Object.freeze({
   SERVER_STOP: 'server:stop',
   SERVER_STATUS: 'server:status',
   SERVER_STATUS_CHANGED: 'server:statusChanged', // main → renderer push
+  NETWORK_URLS: 'network:urls',
+  NETWORK_URLS_CHANGED: 'network:urlsChanged', // main → renderer push
+  OPEN_EXTERNAL: 'app:openExternal',
 });

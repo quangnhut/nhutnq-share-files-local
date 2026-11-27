@@ -34,4 +34,15 @@ contextBridge.exposeInMainWorld('api', {
       return () => ipcRenderer.removeListener('server:statusChanged', listener);
     },
   },
+  network: {
+    urls: () => ipcRenderer.invoke('network:urls'),
+    /** @returns {() => void} unsubscribe */
+    onUrls: (cb) => {
+      const listener = (_e, urls) => cb(urls);
+      ipcRenderer.on('network:urlsChanged', listener);
+      return () => ipcRenderer.removeListener('network:urlsChanged', listener);
+    },
+  },
+  /** Opens a URL the app is currently showing in the default browser. */
+  openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
 });
