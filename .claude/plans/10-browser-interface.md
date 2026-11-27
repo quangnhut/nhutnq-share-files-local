@@ -39,11 +39,11 @@ All of `file-server-security.md`: path resolution through `safe-path.js`, HTML e
 
 ## Steps
 - [x] `safe-path.js` + exhaustive traversal tests (done in plan 03). Plan 03 also left a bare `listing.js` / `download.js` / `html.js` to build on.
-- [ ] `router.js` with the route table, 301 trailing slash, 404/405
-- [ ] `listing.js` (template literal + `escapeHtml`), sorting, hidden-file filter, pagination + tests
-- [ ] `download.js` with Range/ETag/304 + tests (full, range, suffix range, invalid range, HEAD)
-- [ ] `src/web/app.css` and `app.js` (filter only), icons as inline SVG
-- [ ] Mobile check on a real phone
+- [x] `router.js` with the route table, 301 trailing slash, 404/405. `/favicon.ico` → 204 until plan 13 adds the icon
+- [x] `listing.js` (template literal + `escapeHtml`), sorting, hidden-file filter, pagination + tests. Share list shows item counts or "Not available"
+- [x] `download.js` with Range/ETag/304 + tests (full, range, suffix range, invalid range, HEAD, If-Range, offsets past 4 GiB). **Security addition:** `?inline=1` only for script-free types (images except SVG, audio/video, PDF, plain text); HTML/SVG/XML/JS are always attachments (`mime.js`)
+- [x] `src/web/app.css` and `app.js` (filter only, accent-insensitive), icons as an inline SVG sprite; assets served from memory with a content-hash `?v=` and a 1-year cache
+- [ ] Mobile check on a real phone. Done in Chrome mobile emulation (390×844, touch); **still needs a real iPhone/Android**, including playing a real 4 GB video with seeking
 
 ## Acceptance criteria
 - iPhone Safari and Android Chrome can browse 3 levels deep and download a file

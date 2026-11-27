@@ -1,13 +1,30 @@
 'use strict';
 
-// Bare HTML pages for the share list and folder contents.
-// Plan 10 adds sorting, icons, hidden-file filtering, pagination and styling.
+// Server-rendered pages: share list and folder contents. Work with JavaScript off.
 
 const fs = require('fs');
 const path = require('path');
-const { escapeHtml, page } = require('./html');
+const { escapeHtml, page, icon } = require('./html');
+const { lookup } = require('./mime');
 
+const PAGE_SIZE = 1000;
+const STAT_CHUNK = 256; // bound concurrent stats on huge folders
+const HIDDEN = new Set([
+  'desktop.ini',
+  'thumbs.db',
+  '$recycle.bin',
+  'system volume information',
+  'pagefile.sys',
+  'hiberfil.sys',
+  'swapfile.sys',
+]);
+const SORTS = ['name', 'size', 'date'];
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+/** Dot-files and Windows system entries, by name (no native module needed). */
+function isHidden(name) {
+  return name.startsWith('.') || HIDDEN.has(name.toLowerCase());
+}
 
 function formatSize(bytes) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -19,56 +36,167 @@ function formatSize(bytes) {
   return `${i === 0 ? bytes : bytes.toFixed(1)} ${units[i]}`;
 }
 
-/** @param {{ id: string, name: string }[]} shares */
-function renderShareList(shares) {
-  const items = shares
-    .map((s) => `<li><a href="/s/${encodeURIComponent(s.id)}/">📁 ${escapeHtml(s.name)}</a></li>`)
-    .join('');
-  return page(
-    'Shared folders',
-    shares.length ? `<ul>${items}</ul>` : '<p class="empty">No folders shared yet.</p>'
+/** Local time of the PC, e.g. "2024-05-01 18:30". */
+function formatDate(ms) {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** @param {URLSearchParams} params */
+function parseListQuery(params) {
+  const sort = SORTS.includes(params.get('sort')) ? params.get('sort') : 'name';
+  const order = params.get('order') === 'desc' ? 'desc' : 'asc';
+  const page = /^\d+$/.test(params.get('page') || '') ? Math.max(1, Number(params.get('page'))) : 1;
+  return { sort, order, page };
+}
+
+/**
+ * @typedef {{ name: string, isDir: boolean, size: number, mtime: number }} Entry
+ * @param {Entry[]} entries
+ * @param {{ sort: string, order: string }} q
+ */
+function sortEntries(entries, { sort, order }) {
+  const dir = order === 'desc' ? -1 : 1;
+  const key = {
+    name: (a, b) => collator.compare(a.name, b.name),
+    size: (a, b) => a.size - b.size,
+    date: (a, b) => a.mtime - b.mtime,
+  }[sort];
+  return [...entries].sort(
+    (a, b) => b.isDir - a.isDir || dir * key(a, b) || collator.compare(a.name, b.name)
   );
+}
+
+/** Visible entries of a folder. Unreadable entries (permissions, broken links) are skipped. */
+async function readEntries(dir) {
+  const dirents = [];
+  for await (const d of await fs.promises.opendir(dir)) if (!isHidden(d.name)) dirents.push(d);
+
+  const entries = [];
+  for (let i = 0; i < dirents.length; i += STAT_CHUNK) {
+    const chunk = await Promise.all(
+      dirents.slice(i, i + STAT_CHUNK).map(async (d) => {
+        const st = await fs.promises.stat(path.join(dir, d.name)).catch(() => null);
+        if (!st) return null;
+        const isDir = st.isDirectory();
+        return { name: d.name, isDir, size: isDir ? 0 : st.size, mtime: st.mtimeMs };
+      })
+    );
+    entries.push(...chunk.filter(Boolean));
+  }
+  return entries;
+}
+
+async function countVisible(dir) {
+  try {
+    let n = 0;
+    for await (const d of await fs.promises.opendir(dir)) if (!isHidden(d.name)) n++;
+    return n;
+  } catch {
+    return null;
+  }
+}
+
+const qs = (params) => `?${new URLSearchParams(params).toString().replace(/&/g, '&amp;')}`;
+
+/** @param {{ id: string, name: string, path: string }[]} shares */
+async function renderShareList(shares) {
+  if (!shares.length) {
+    return page('Shared folders', '<p class="empty">No folders shared yet.</p>');
+  }
+  const counts = await Promise.all(shares.map((s) => countVisible(s.path)));
+  const rows = shares
+    .map((s, i) => {
+      const meta = counts[i] === null ? 'Not available' : `${counts[i]} item${counts[i] === 1 ? '' : 's'}`;
+      return `<li class="row dir"><a class="main" href="/s/${encodeURIComponent(s.id)}/">${icon('folder')}<span class="name">${escapeHtml(s.name)}</span>
+<span class="meta">${meta}</span></a></li>`;
+    })
+    .join('');
+  return page('Shared folders', `<h1 class="title">Shared folders</h1><ul class="list shares">${rows}</ul>`);
 }
 
 /**
  * @param {{ id: string, name: string }} share
- * @param {string} dir          absolute folder path (already safe-resolved)
- * @param {string[]} crumbs     decoded path segments below the share root
+ * @param {string} dir        absolute folder path (already safe-resolved)
+ * @param {string[]} crumbs   decoded path segments below the share root
+ * @param {{ sort: string, order: string, page: number }} q
  */
-async function renderFolder(share, dir, crumbs) {
-  const dirents = await fs.promises.readdir(dir, { withFileTypes: true });
-  const entries = (
-    await Promise.all(
-      dirents.map(async (d) => {
-        const stat = await fs.promises.stat(path.join(dir, d.name)).catch(() => null);
-        return stat && { name: d.name, isDir: stat.isDirectory(), size: stat.size };
-      })
-    )
-  )
-    .filter(Boolean)
-    .sort((a, b) => b.isDir - a.isDir || collator.compare(a.name, b.name));
+async function renderFolder(share, dir, crumbs, q) {
+  const all = sortEntries(await readEntries(dir), q);
+  const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+  const pageNo = Math.min(q.page, pages);
+  const shown = all.slice((pageNo - 1) * PAGE_SIZE, pageNo * PAGE_SIZE);
 
+  // Breadcrumb: Home / Share / a / b (last one is the current page)
   const base = `/s/${encodeURIComponent(share.id)}/`;
+  const levels = [{ name: share.name, href: base }];
   let href = base;
-  const nav = [`<a href="/">Home</a>`, `<a href="${base}">${escapeHtml(share.name)}</a>`];
   for (const c of crumbs) {
     href += `${encodeURIComponent(c)}/`;
-    nav.push(`<a href="${href}">${escapeHtml(c)}</a>`);
+    levels.push({ name: c, href });
   }
+  const crumbHtml = [
+    '<a href="/">Home</a>',
+    ...levels.map((l, i) =>
+      i === levels.length - 1
+        ? `<span aria-current="page">${escapeHtml(l.name)}</span>`
+        : `<a href="${l.href}">${escapeHtml(l.name)}</a>`
+    ),
+  ].join('<span class="sep">/</span>');
 
-  const items = entries
-    .map((e) =>
-      e.isDir
-        ? `<li><a href="${encodeURIComponent(e.name)}/">📁 ${escapeHtml(e.name)}</a></li>`
-        : `<li><a href="${encodeURIComponent(e.name)}">📄 ${escapeHtml(e.name)}<span class="size">${formatSize(e.size)}</span></a></li>`
-    )
+  const sortLink = (key, label) => {
+    const active = q.sort === key;
+    const next = active && q.order === 'asc' ? 'desc' : 'asc';
+    const arrow = active ? (q.order === 'asc' ? ' ↑' : ' ↓') : '';
+    return `<a href="${qs({ sort: key, order: next })}"${active ? ' class="active"' : ''}>${label}${arrow}</a>`;
+  };
+
+  const rows = shown
+    .map((e) => {
+      const enc = encodeURIComponent(e.name);
+      const name = escapeHtml(e.name);
+      if (e.isDir) {
+        return `<li class="row dir"><a class="main" href="${enc}/">${icon('folder')}<span class="name">${name}</span></a><span class="size"></span><span class="date">${formatDate(e.mtime)}</span><span class="act"></span></li>`;
+      }
+      const info = lookup(e.name);
+      const view = info.inline ? `<a class="view" href="${enc}?inline=1">View</a>` : '';
+      return `<li class="row file"><a class="main" href="${enc}" download>${icon(info.kind)}<span class="name">${name}</span></a><span class="size">${formatSize(e.size)}</span><span class="date">${formatDate(e.mtime)}</span><span class="act">${view}</span></li>`;
+    })
     .join('');
 
+  const pager =
+    pages > 1
+      ? `<nav class="pager" aria-label="Pages">${
+          pageNo > 1
+            ? `<a href="${qs({ sort: q.sort, order: q.order, page: pageNo - 1 })}">← Prev</a>`
+            : '<span></span>'
+        }<span>Page ${pageNo} of ${pages}</span>${
+          pageNo < pages
+            ? `<a href="${qs({ sort: q.sort, order: q.order, page: pageNo + 1 })}">Next →</a>`
+            : '<span></span>'
+        }</nav>`
+      : '';
+
+  const dirs = all.filter((x) => x.isDir).length;
+  const summary = `${dirs} folder${dirs === 1 ? '' : 's'}, ${all.length - dirs} file${all.length - dirs === 1 ? '' : 's'}`;
+
   return page(
-    crumbs.at(-1) ?? share.name,
-    `<nav>${nav.join(' / ')}</nav>` +
-      (entries.length ? `<ul>${items}</ul>` : '<p class="empty">This folder is empty.</p>')
+    levels.at(-1).name,
+    `<nav class="crumbs" aria-label="Breadcrumb">${crumbHtml}</nav>
+<div class="toolbar"><input id="filter" class="filter" type="search" placeholder="Filter this page" aria-label="Filter this page" hidden>
+<span class="sort">Sort: ${sortLink('name', 'Name')} ${sortLink('size', 'Size')} ${sortLink('date', 'Date')}</span></div>
+${all.length ? `<ul class="list" id="list">${rows}</ul><p class="empty" id="no-match" hidden>No matches on this page.</p>` : '<p class="empty">This folder is empty.</p>'}
+${pager}<p class="summary">${summary}</p>`
   );
 }
 
-module.exports = { renderShareList, renderFolder, formatSize };
+module.exports = {
+  renderShareList,
+  renderFolder,
+  parseListQuery,
+  sortEntries,
+  isHidden,
+  formatSize,
+  PAGE_SIZE,
+};

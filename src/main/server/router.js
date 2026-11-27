@@ -1,22 +1,29 @@
 'use strict';
 
 // URL → handler.
-//   GET /                 share list
-//   GET /s/<id>/<path>/   folder listing
-//   GET /s/<id>/<path>    file download
+//   GET /                      share list
+//   GET /s/<id>/<path>/        folder listing   (?sort=name|size|date&order=asc|desc&page=N)
+//   GET /s/<id>/<path>         file download    (?inline=1 to view safe types in the browser)
+//   GET /_assets/<name>        css/js for the pages
 // Upload (POST) arrives in plan 11.
 
 const fs = require('fs');
 const { resolveSafePath } = require('./safe-path');
-const { renderShareList, renderFolder } = require('./listing');
+const { renderShareList, renderFolder, parseListQuery } = require('./listing');
 const { sendFile } = require('./download');
-const { page } = require('./html');
+const { serveAsset } = require('./assets');
+const { page, escapeHtml } = require('./html');
 
 const SHARE_ROUTE = /^\/s\/([a-z0-9]+)(\/.*)?$/;
 
 function sendText(res, status, message, headers = {}) {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', ...headers });
-  res.end(page(message, `<p>${message}</p><p><a href="/">Back to shared folders</a></p>`));
+  res.end(page(message, `<p>${escapeHtml(message)}</p><p><a href="/">Back to shared folders</a></p>`));
+}
+
+function sendHtml(req, res, html) {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+  res.end(req.method === 'HEAD' ? undefined : html);
 }
 
 function redirect(res, location) {
@@ -33,11 +40,16 @@ function createRouter({ getShares }) {
       return sendText(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
     }
     // Keep the path percent-encoded; resolveSafePath decodes it exactly once.
-    const { pathname, search } = new URL(req.url, 'http://localhost');
+    const { pathname, search, searchParams } = new URL(req.url, 'http://localhost');
 
-    if (pathname === '/') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(renderShareList(getShares()));
+    if (pathname === '/') return sendHtml(req, res, await renderShareList(getShares()));
+    if (pathname === '/favicon.ico') {
+      res.writeHead(204); // app icon arrives with packaging (plan 13)
+      return res.end();
+    }
+    if (pathname.startsWith('/_assets/')) {
+      if (serveAsset(req, res, pathname.slice('/_assets/'.length))) return;
+      return sendText(res, 404, 'Not found');
     }
 
     const m = SHARE_ROUTE.exec(pathname);
@@ -54,12 +66,10 @@ function createRouter({ getShares }) {
     if (stat.isDirectory()) {
       if (!pathname.endsWith('/')) return redirect(res, `${pathname}/${search}`);
       const crumbs = rest.slice(1).split('/').filter(Boolean).map(decodeURIComponent);
-      const html = await renderFolder(share, target, crumbs);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(req.method === 'HEAD' ? undefined : html);
+      return sendHtml(req, res, await renderFolder(share, target, crumbs, parseListQuery(searchParams)));
     }
     if (pathname.endsWith('/')) return sendText(res, 404, 'Not found');
-    return sendFile(req, res, target, stat);
+    return sendFile(req, res, target, stat, { inline: searchParams.get('inline') === '1' });
   }
 
   return function router(req, res) {
