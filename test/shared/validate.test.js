@@ -66,3 +66,14 @@ test('port bounds match constants.js', () => {
   assert.strictEqual(validatePort(PORT_MAX).ok, true);
   assert.strictEqual(validatePort(PORT_MAX + 1).ok, false);
 });
+
+test('validateSettingsPatch: allowUpload must be a real boolean', () => {
+  assert.deepStrictEqual(validateSettingsPatch({ allowUpload: false }), { ok: true, value: { allowUpload: false } });
+  assert.deepStrictEqual(validateSettingsPatch({ port: 8080, allowUpload: true }), {
+    ok: true,
+    value: { port: 8080, allowUpload: true },
+  });
+  for (const bad of ['false', 0, 1, null, 'yes']) {
+    assert.deepStrictEqual(validateSettingsPatch({ allowUpload: bad }), { ok: false, error: 'Expected on or off.' });
+  }
+});

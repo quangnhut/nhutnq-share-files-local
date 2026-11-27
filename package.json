@@ -9,7 +9,7 @@
   "scripts": {
     "postinstall": "install-electron",
     "dev": "electron .",
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test --test-timeout=30000 \"test/**/*.test.js\"",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
@@ -23,5 +23,8 @@
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
     "prettier": "^3.10.1"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0"
   }
 }

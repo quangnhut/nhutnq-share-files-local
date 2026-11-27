@@ -17,7 +17,11 @@ const share = {
   name: path.basename(path.resolve(folder)) || 'Root',
   path: path.resolve(folder),
 };
-const server = createFileServer({ getShares: () => [share], getPort: () => Number(portArg) || DEFAULT_PORT });
+const server = createFileServer({
+  getShares: () => [share],
+  getPort: () => Number(portArg) || DEFAULT_PORT,
+  getAllowUpload: () => true,
+});
 
 server.start().then(({ port }) => {
   console.log(`Serving ${share.path} on http://0.0.0.0:${port}/  (Ctrl+C to stop)`);

@@ -22,8 +22,15 @@
     return { ok: true, value: n };
   }
 
-  // One validator per setting the UI may change. Plans 06 and 11 add their keys here.
-  const VALIDATORS = { port: validatePort };
+  /** @returns {{ ok: true, value: boolean } | { ok: false, error: string }} */
+  function validateBoolean(input) {
+    return typeof input === 'boolean'
+      ? { ok: true, value: input }
+      : { ok: false, error: 'Expected on or off.' };
+  }
+
+  // One validator per setting the UI may change. Plan 06 adds its keys here.
+  const VALIDATORS = { port: validatePort, allowUpload: validateBoolean };
 
   /**
    * @param {unknown} patch  e.g. { port: '8080' }

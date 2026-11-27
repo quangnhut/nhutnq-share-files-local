@@ -6,6 +6,8 @@ const http = require('http');
 const { withLanGuard } = require('./lan-guard');
 const { listenWithFallback } = require('./listen');
 const { createRouter } = require('./router');
+const { freeBytesOf } = require('./upload');
+const { MAX_UPLOAD_BYTES } = require('../../shared/constants');
 
 const MAX_REJECTIONS = 50;
 
@@ -14,10 +16,20 @@ const MAX_REJECTIONS = 50;
  *   getShares: () => { id: string, name: string, path: string }[],
  *   getPort: () => number,               // requested base port, read at each start
  *   host?: string,
+ *   getAllowUpload?: () => boolean,       // read on every upload, no restart needed
+ *   upload?: { maxBytes?: number, getFreeBytes?: (dir: string) => Promise<number> }, // tests override
  *   getRemoteAddress?: (req: import('http').IncomingMessage) => string | undefined, // tests only
  * }} deps
  */
-function createFileServer({ getShares, getPort, host = '0.0.0.0', getRemoteAddress }) {
+function createFileServer({
+  getShares,
+  getPort,
+  host = '0.0.0.0',
+  getAllowUpload = () => false,
+  upload = {},
+  getRemoteAddress,
+}) {
+  const uploadOpts = { maxBytes: MAX_UPLOAD_BYTES, getFreeBytes: freeBytesOf, ...upload };
   /** @type {http.Server | null} */
   let server = null;
   let port = null;
@@ -35,7 +47,12 @@ function createFileServer({ getShares, getPort, host = '0.0.0.0', getRemoteAddre
   async function start() {
     if (server) throw new Error('Server is already running.');
     requestedPort = getPort();
-    const s = http.createServer(withLanGuard(createRouter({ getShares }), { onReject, getRemoteAddress }));
+    const s = http.createServer(
+      withLanGuard(createRouter({ getShares, getAllowUpload, upload: uploadOpts }), {
+        onReject,
+        getRemoteAddress,
+      })
+    );
     s.requestTimeout = 0; // large uploads (plan 11) can take a long time
     s.headersTimeout = 30_000;
     s.keepAliveTimeout = 5_000;

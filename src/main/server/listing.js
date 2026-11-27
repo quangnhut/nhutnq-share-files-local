@@ -121,8 +121,9 @@ async function renderShareList(shares) {
  * @param {string} dir        absolute folder path (already safe-resolved)
  * @param {string[]} crumbs   decoded path segments below the share root
  * @param {{ sort: string, order: string, page: number }} q
+ * @param {{ maxBytes: number, label: string } | null} [uploadUi]  null when uploads are off
  */
-async function renderFolder(share, dir, crumbs, q) {
+async function renderFolder(share, dir, crumbs, q, uploadUi = null) {
   const all = sortEntries(await readEntries(dir), q);
   const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   const pageNo = Math.min(q.page, pages);
@@ -181,9 +182,18 @@ async function renderFolder(share, dir, crumbs, q) {
   const dirs = all.filter((x) => x.isDir).length;
   const summary = `${dirs} folder${dirs === 1 ? '' : 's'}, ${all.length - dirs} file${all.length - dirs === 1 ? '' : 's'}`;
 
+  // Works as a plain form without JS; app.js upgrades it to per-file progress bars.
+  const uploadHtml = uploadUi
+    ? `<form class="upload" method="post" enctype="multipart/form-data" data-max-upload="${uploadUi.maxBytes}">
+<input class="upload-input" type="file" name="file" multiple required aria-label="Choose files to upload">
+<button class="upload-btn" type="submit">Upload</button><span class="upload-hint">Max ${escapeHtml(uploadUi.label)} per file</span></form>
+<ul class="uploads" id="uploads" aria-live="polite"></ul>`
+    : '';
+
   return page(
     levels.at(-1).name,
     `<nav class="crumbs" aria-label="Breadcrumb">${crumbHtml}</nav>
+${uploadHtml}
 <div class="toolbar"><input id="filter" class="filter" type="search" placeholder="Filter this page" aria-label="Filter this page" hidden>
 <span class="sort">Sort: ${sortLink('name', 'Name')} ${sortLink('size', 'Size')} ${sortLink('date', 'Date')}</span></div>
 ${all.length ? `<ul class="list" id="list">${rows}</ul><p class="empty" id="no-match" hidden>No matches on this page.</p>` : '<p class="empty">This folder is empty.</p>'}

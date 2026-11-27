@@ -1,10 +1,11 @@
 'use strict';
 
-// Settings dialog (plan 09). Plans 06 and 11 add their fields here.
+// Settings dialog (plans 09, 11). Plan 06 adds its fields here.
 (() => {
   const dialog = document.getElementById('settings-dialog');
   const form = document.getElementById('settings-form');
   const portInput = document.getElementById('port-input');
+  const allowUpload = document.getElementById('allow-upload');
   const portError = document.getElementById('port-error');
   const notice = document.getElementById('port-notice');
   const saveBtn = document.getElementById('settings-save');
@@ -24,6 +25,7 @@
     const s = await window.api.settings.get();
     defaultPort = s.defaultPort;
     portInput.value = String(s.port);
+    allowUpload.checked = s.allowUpload;
     notice.hidden = true;
     checkPort();
     dialog.showModal();
@@ -48,7 +50,7 @@
     const r = checkPort();
     if (!r.ok) return;
 
-    const res = await window.api.settings.set({ port: r.value });
+    const res = await window.api.settings.set({ port: r.value, allowUpload: allowUpload.checked });
     if (!res.ok) {
       portError.hidden = false;
       portError.textContent = res.error;

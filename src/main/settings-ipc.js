@@ -9,7 +9,7 @@ const { validateSettingsPatch } = require('../shared/validate');
 
 /** @param {ReturnType<typeof import('./settings').createSettingsStore>} store */
 function registerSettingsIpc(store) {
-  const publicView = (s) => ({ port: s.port, defaultPort: DEFAULT_PORT });
+  const publicView = (s) => ({ port: s.port, defaultPort: DEFAULT_PORT, allowUpload: s.allowUpload });
 
   ipcMain.handle(IPC.SETTINGS_GET, () => publicView(store.load()));
 

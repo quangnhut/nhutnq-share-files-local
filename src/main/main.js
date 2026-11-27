@@ -83,6 +83,7 @@ if (!app.requestSingleInstanceLock()) {
     const fileServer = createFileServer({
       getShares: shares.getShares,
       getPort: () => settings.load().port,
+      getAllowUpload: () => settings.load().allowUpload, // read per request: no restart needed
     });
     registerServerControl(fileServer);
     registerNetworkIpc({ getPort: () => fileServer.status().port });

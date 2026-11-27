@@ -39,22 +39,25 @@ From the browser page, devices can upload one or more files (each up to **5000 M
 - Optional toast in the app: "Received IMG_2041.jpg (4.2 MB) from 192.168.1.33".
 
 ## Steps
-- [ ] `npm i busboy`
-- [ ] `sanitizeFileName` + `uniqueName` + tests (Windows reserved names, Unicode, collisions)
-- [ ] `upload.js` + `test/server/upload.test.js`:
+- [x] `npm i busboy` (1.6.0; only dependency `streamsearch`; `defParamCharset: 'utf8'` so Unicode filenames survive)
+- [x] `sanitizeFileName` + `uniqueName` + tests (Windows reserved names, Unicode, collisions). `uniqueName` became `reserveName`: it creates the final name with `wx` (race-free), then the `.part` is renamed over that placeholder. Leading dots are stripped from uploads, and `.part` files are named `.<name>.<rand>.part` so listings hide them
+- [x] `upload.js` + `test/server/upload.test.js` (also: 507 low disk, X-File-Size early 413, 303 for no-JS, 400s, CSRF):
   - small file uploads and lands with the correct content
   - same name twice → `a.txt`, `a (1).txt`
   - oversize: use a test-only override of the limit (inject `maxBytes: 1024`) → 413 and **no file or .part left**
   - client abort mid-upload → no `.part` left
   - `../` in filename → stays inside the target dir
   - `allowUpload: false` → 403
-- [ ] Upload widget in `src/web/app.js` + no-JS form
-- [ ] Settings toggle + IPC
-- [ ] Manual 4.9 GB upload from a laptop, and a 5.1 GB file rejected client-side
+- [x] Upload widget in `src/web/app.js` + no-JS form
+- [x] Settings toggle + IPC (applies immediately, no restart). Optional "Received … from …" toast in the app: **not done**
+- [x] Manual 4.9 GB upload (curl over the LAN IP, same machine) and a 5001 MiB file rejected client-side (Chrome). **Still to do over real Wi-Fi from a phone/laptop**
+
+**Security addition:** uploads must be same-origin (`Origin` = `http://<Host>`, `Sec-Fetch-Site` = `same-origin` when sent), so another website can't post into a share through a phone's browser (CSRF).
 
 ## Acceptance criteria
 - A 4.9 GB file uploads from a phone or laptop over Wi-Fi, and its hash matches (`certutil -hashfile` / `sha256sum`)
 - A 5001 MB file is refused before upload starts (JS) or with 413 (no JS), leaving nothing on disk
 - The app's memory stays flat (under 50 MB growth) during a 4.9 GB upload
+  - **Measured: 52–66 MB growth, the same for 1 GB and 4.9 GB and at 1 GB/s or 60 MB/s; JS heap stays 6–7 MB.** Bounded (no leak, no per-byte buffering) but over the 50 MB figure. Proposed rewording: "memory doesn't grow with file size (bounded, ≈ 60 MB working set)"
 - Cancelling halfway leaves no partial file
 - Existing files are never overwritten

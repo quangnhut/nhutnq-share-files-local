@@ -534,3 +534,20 @@ main {
   gap: 8px;
   margin-top: 8px;
 }
+
+.field-check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.field-check input {
+  width: auto;
+  margin-top: 4px;
+}
+
+.field-check > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
