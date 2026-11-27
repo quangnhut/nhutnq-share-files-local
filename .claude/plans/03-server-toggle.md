@@ -31,6 +31,9 @@ One button starts and stops the HTTP server. Its label, colour and status always
 - [ ] State machine + IPC in main
 - [ ] Renderer button bound to the pushed status
 - [ ] `scripts/serve-dev.js`
+- [ ] From plan 08: listen via `listenWithFallback` (`src/main/server/listen.js`), put `requestedPort` + `port` in the status, and show "Port 3000 was busy — using 3002" in the renderer
+- [ ] From plan 12: wrap the router in `withLanGuard`, keep `onReject` entries in a small in-memory list
+- [ ] From plan 02: pass `shares.getShares` to the server; verify a removed share returns 404 without a restart
 
 ## Acceptance criteria
 - Click Start: the button becomes **Stop Server** within 1 s and the URL works from a phone

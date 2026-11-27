@@ -18,9 +18,11 @@ Start on the configured port. If it's busy, try the next ones up to 19 more. Rep
 - If fallback was used, the UI shows a subtle note: "Port 3000 was busy — using 3002".
 
 ## Steps
-- [ ] `listen.js` + `test/server/listen.test.js` (occupy 2 ports with dummy servers → gets the 3rd; all occupied → readable error; non-EADDRINUSE error rejects; cap at 65535)
-- [ ] Use it in `server.start()`. Expose `requestedPort` and `port` in the status.
-- [ ] Renderer note when `port !== requestedPort`
+- [x] `listen.js` + `test/server/listen.test.js` (occupy 2 ports with dummy servers → gets the 3rd; all occupied → readable error; non-EADDRINUSE error rejects; cap at 65535; EACCES retried). The error has `code: 'PORTS_IN_USE'`.
+- [ ] Use it in `server.start()`. Expose `requestedPort` and `port` in the status. → **done in plan 03** (`server.js` doesn't exist yet)
+- [ ] Renderer note when `port !== requestedPort` → **done in plan 03** (needs the Start button)
+
+Verified so far: with another process on 3000, `listenWithFallback` with the real defaults binds `0.0.0.0:3001` and serves requests.
 
 ## Acceptance criteria
 - With another process on 3000, Start succeeds on 3001 and every URL shows `:3001`
