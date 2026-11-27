@@ -1,6 +1,6 @@
 'use strict';
 
-// Start/stop state machine for the file server + its IPC (plan 03).
+// Start/stop state machine for the file server + its IPC (plan 03), and the 1 s stats push (plan 06).
 //   stopped → starting → running → stopping → stopped,  starting → error
 // Clicks while starting/stopping are ignored.
 
@@ -13,6 +13,12 @@ const IPC = require('../shared/ipc-channels');
 function registerServerControl(fileServer) {
   /** @type {{ state: 'stopped'|'starting'|'running'|'stopping'|'error', port: number|null, requestedPort: number|null, startedAt: number|null, error: string|null }} */
   let status = { state: 'stopped', port: null, requestedPort: null, startedAt: null, error: null };
+  let statsTimer = null;
+
+  function pushStats() {
+    const snap = fileServer.stats();
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.STATS_UPDATE, snap);
+  }
 
   function set(next) {
     status = { ...status, ...next };
@@ -25,6 +31,8 @@ function registerServerControl(fileServer) {
     set({ state: 'starting', error: null });
     try {
       const { port, requestedPort } = await fileServer.start();
+      statsTimer = setInterval(pushStats, 1000);
+      pushStats();
       return set({ state: 'running', port, requestedPort, startedAt: fileServer.status().startedAt });
     } catch (err) {
       return set({ state: 'error', port: null, startedAt: null, error: err.message });
@@ -34,13 +42,17 @@ function registerServerControl(fileServer) {
   async function stop() {
     if (status.state !== 'running') return status;
     set({ state: 'stopping' });
+    clearInterval(statsTimer);
+    statsTimer = null;
     await fileServer.stop();
+    pushStats(); // zeros
     return set({ state: 'stopped', port: null, startedAt: null });
   }
 
   ipcMain.handle(IPC.SERVER_START, start);
   ipcMain.handle(IPC.SERVER_STOP, stop);
   ipcMain.handle(IPC.SERVER_STATUS, () => status);
+  ipcMain.handle(IPC.STATS_UPDATE, () => fileServer.stats());
 
   return { start, stop, getStatus: () => status };
 }

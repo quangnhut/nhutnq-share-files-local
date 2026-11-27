@@ -29,8 +29,25 @@
       : { ok: false, error: 'Expected on or off.' };
   }
 
-  // One validator per setting the UI may change. Plan 06 adds its keys here.
-  const VALIDATORS = { port: validatePort, allowUpload: validateBoolean };
+  const STATS_KEYS = ['showDevices', 'showSpeed', 'showUptime'];
+
+  /** Partial { showDevices, showSpeed, showUptime } of booleans (plan 06). */
+  function validateStats(input) {
+    if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+      return { ok: false, error: 'Invalid stats settings.' };
+    }
+    const value = {};
+    for (const key of Object.keys(input)) {
+      if (!STATS_KEYS.includes(key)) return { ok: false, error: `Unknown setting: stats.${key}` };
+      const r = validateBoolean(input[key]);
+      if (!r.ok) return r;
+      value[key] = r.value;
+    }
+    return { ok: true, value };
+  }
+
+  // One validator per setting the UI may change.
+  const VALIDATORS = { port: validatePort, allowUpload: validateBoolean, stats: validateStats };
 
   /**
    * @param {unknown} patch  e.g. { port: '8080' }

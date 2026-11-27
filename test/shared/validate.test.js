@@ -77,3 +77,14 @@ test('validateSettingsPatch: allowUpload must be a real boolean', () => {
     assert.deepStrictEqual(validateSettingsPatch({ allowUpload: bad }), { ok: false, error: 'Expected on or off.' });
   }
 });
+
+test('validateSettingsPatch: stats takes a subset of the three show* booleans', () => {
+  assert.deepStrictEqual(validateSettingsPatch({ stats: { showSpeed: false } }), {
+    ok: true,
+    value: { stats: { showSpeed: false } },
+  });
+  assert.deepStrictEqual(validateSettingsPatch({ stats: { showDevices: true, showSpeed: false, showUptime: true } }).ok, true);
+  for (const bad of [{ showSpeed: 'no' }, { showColors: true }, null, [], 'x']) {
+    assert.strictEqual(validateSettingsPatch({ stats: bad }).ok, false, JSON.stringify(bad));
+  }
+});

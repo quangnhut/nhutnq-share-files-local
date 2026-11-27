@@ -43,9 +43,9 @@ function parseRange(header, size) {
  * @param {import('http').ServerResponse} res
  * @param {string} file  absolute, already safe-resolved
  * @param {import('fs').Stats} stat
- * @param {{ inline?: boolean }} [opts]
+ * @param {{ inline?: boolean, onBytes?: (n: number, direction: 'out') => void }} [opts]
  */
-function sendFile(req, res, file, stat, { inline = false } = {}) {
+function sendFile(req, res, file, stat, { inline = false, onBytes = () => {} } = {}) {
   const name = path.basename(file);
   const info = lookup(name);
   const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
@@ -82,7 +82,9 @@ function sendFile(req, res, file, stat, { inline = false } = {}) {
   }
   if (req.method === 'HEAD') return res.end();
   // Errors here are client aborts or the server stopping; the socket is already gone.
-  pipeline(fs.createReadStream(file, range || undefined), res, () => {});
+  const stream = fs.createReadStream(file, range || undefined);
+  stream.on('data', (chunk) => onBytes(chunk.length, 'out')); // live speed (plan 06)
+  pipeline(stream, res, () => {});
 }
 
 module.exports = { sendFile, contentDisposition, parseRange };

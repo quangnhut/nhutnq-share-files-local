@@ -1,11 +1,14 @@
 'use strict';
 
-// Settings dialog (plans 09, 11). Plan 06 adds its fields here.
+// Settings dialog (plans 09, 11, 06).
 (() => {
   const dialog = document.getElementById('settings-dialog');
   const form = document.getElementById('settings-form');
   const portInput = document.getElementById('port-input');
   const allowUpload = document.getElementById('allow-upload');
+  const showDevices = document.getElementById('show-devices');
+  const showSpeed = document.getElementById('show-speed');
+  const showUptime = document.getElementById('show-uptime');
   const portError = document.getElementById('port-error');
   const notice = document.getElementById('port-notice');
   const saveBtn = document.getElementById('settings-save');
@@ -26,6 +29,9 @@
     defaultPort = s.defaultPort;
     portInput.value = String(s.port);
     allowUpload.checked = s.allowUpload;
+    showDevices.checked = s.stats.showDevices;
+    showSpeed.checked = s.stats.showSpeed;
+    showUptime.checked = s.stats.showUptime;
     notice.hidden = true;
     checkPort();
     dialog.showModal();
@@ -50,7 +56,15 @@
     const r = checkPort();
     if (!r.ok) return;
 
-    const res = await window.api.settings.set({ port: r.value, allowUpload: allowUpload.checked });
+    const res = await window.api.settings.set({
+      port: r.value,
+      allowUpload: allowUpload.checked,
+      stats: {
+        showDevices: showDevices.checked,
+        showSpeed: showSpeed.checked,
+        showUptime: showUptime.checked,
+      },
+    });
     if (!res.ok) {
       portError.hidden = false;
       portError.textContent = res.error;

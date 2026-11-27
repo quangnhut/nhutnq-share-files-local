@@ -81,7 +81,7 @@ function discard(out, file) {
  *   reply: (status: number, payload: { files?: {name: string, size: number}[], error?: string }) => void,
  * }} opts
  */
-async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply }) {
+async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply, onBytes = () => {} }) {
   const tooBig = `File exceeds ${formatLimit(maxBytes)} limit`;
   const declared = Number(req.headers['x-file-size']);
   const length = Number(req.headers['content-length']);
@@ -143,7 +143,10 @@ async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply }) {
     const out = fs.createWriteStream(part, { flags: 'wx' });
     unfinished.set(part, out);
     let size = 0;
-    file.on('data', (c) => (size += c.length));
+    file.on('data', (c) => {
+      size += c.length;
+      onBytes(c.length, 'in'); // live speed (plan 06)
+    });
     file.on('limit', () => {
       failure = { status: 413, error: tooBig };
       finish(413, { error: tooBig, files: saved });

@@ -57,6 +57,13 @@
           </span>
         </label>
 
+        <fieldset class="field field-group">
+          <legend class="field-label">Stats bar</legend>
+          <label class="check"><input id="show-devices" type="checkbox" /> Connected devices</label>
+          <label class="check"><input id="show-speed" type="checkbox" /> Network speed</label>
+          <label class="check"><input id="show-uptime" type="checkbox" /> Server uptime</label>
+        </fieldset>
+
         <div class="dialog-actions">
           <button id="settings-cancel" class="btn btn-secondary" type="button">Close</button>
           <button id="settings-save" class="btn btn-primary" type="submit">Save</button>
@@ -99,10 +106,10 @@
       </section>
     </main>
 
-    <footer class="stats-bar" aria-label="Stats">
-      <span>● 0 devices</span>
-      <span>↓ 0 B/s</span>
-      <span>⏱ 00:00:00</span>
+    <footer id="stats-bar" class="stats-bar" aria-label="Server stats">
+      <span id="stat-devices" title="Devices that made a request in the last 60 seconds">● 0 devices</span>
+      <span id="stat-speed" title="↓ sent to devices · ↑ received from devices">↓ 0 B/s ↑ 0 B/s</span>
+      <span id="stat-uptime" title="Server uptime">⏱ 00:00:00</span>
     </footer>
 
     <div id="drop-overlay" class="drop-overlay" hidden>
@@ -111,12 +118,14 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="../shared/validate.js"></script>
+    <script src="../shared/format.js"></script>
     <script src="toast.js"></script>
     <script src="folders.js"></script>
     <script src="drop.js"></script>
     <script src="urls.js"></script>
     <script src="server.js"></script>
     <script src="settings.js"></script>
+    <script src="stats.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

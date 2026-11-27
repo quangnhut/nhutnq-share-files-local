@@ -53,5 +53,20 @@ contextBridge.exposeInMainWorld('api', {
     get: () => ipcRenderer.invoke('settings:get'),
     /** @param {object} patch  e.g. { port: 8080 }; main validates it */
     set: (patch) => ipcRenderer.invoke('settings:set', patch),
+    /** @returns {() => void} unsubscribe */
+    onChanged: (cb) => {
+      const listener = (_e, view) => cb(view);
+      ipcRenderer.on('settings:changed', listener);
+      return () => ipcRenderer.removeListener('settings:changed', listener);
+    },
+  },
+  stats: {
+    get: () => ipcRenderer.invoke('stats:update'),
+    /** Every second while the server runs, once with zeros on stop. @returns {() => void} unsubscribe */
+    onUpdate: (cb) => {
+      const listener = (_e, snap) => cb(snap);
+      ipcRenderer.on('stats:update', listener);
+      return () => ipcRenderer.removeListener('stats:update', listener);
+    },
   },
 });

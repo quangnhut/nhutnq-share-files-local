@@ -51,7 +51,7 @@ function isSameOrigin(req) {
  *   upload: { maxBytes: number, getFreeBytes: (dir: string) => Promise<number> },
  * }} deps
  */
-function createRouter({ getShares, getAllowUpload, upload }) {
+function createRouter({ getShares, getAllowUpload, upload, onBytes = () => {} }) {
   async function route(req, res) {
     const isPost = req.method === 'POST';
     if (req.method !== 'GET' && req.method !== 'HEAD' && !isPost) {
@@ -100,7 +100,7 @@ function createRouter({ getShares, getAllowUpload, upload }) {
       );
     }
     if (pathname.endsWith('/')) return sendText(res, 404, 'Not found');
-    return sendFile(req, res, target, stat, { inline: searchParams.get('inline') === '1' });
+    return sendFile(req, res, target, stat, { inline: searchParams.get('inline') === '1', onBytes });
   }
 
   async function receiveUpload(req, res, dir, backTo) {
@@ -115,7 +115,7 @@ function createRouter({ getShares, getAllowUpload, upload }) {
     };
     if (!isSameOrigin(req)) return reply(403, { error: 'Uploads must come from this page.' });
     if (!getAllowUpload()) return reply(403, { error: 'Uploads are turned off on the PC.' });
-    return handleUpload(req, res, { dir, ...upload, reply });
+    return handleUpload(req, res, { dir, ...upload, reply, onBytes });
   }
 
   return function router(req, res) {

@@ -20,4 +20,6 @@ module.exports = Object.freeze({
   OPEN_EXTERNAL: 'app:openExternal',
   SETTINGS_GET: 'settings:get',
   SETTINGS_SET: 'settings:set',
+  SETTINGS_CHANGED: 'settings:changed', // main → renderer push
+  STATS_UPDATE: 'stats:update', // main → renderer push, every second while running
 });

@@ -7,6 +7,7 @@ const { withLanGuard } = require('./lan-guard');
 const { listenWithFallback } = require('./listen');
 const { createRouter } = require('./router');
 const { freeBytesOf } = require('./upload');
+const { createStats } = require('./stats');
 const { MAX_UPLOAD_BYTES } = require('../../shared/constants');
 
 const MAX_REJECTIONS = 50;
@@ -30,6 +31,8 @@ function createFileServer({
   getRemoteAddress,
 }) {
   const uploadOpts = { maxBytes: MAX_UPLOAD_BYTES, getFreeBytes: freeBytesOf, ...upload };
+  const stats = createStats();
+  const remoteOf = getRemoteAddress || ((req) => req.socket.remoteAddress);
   /** @type {http.Server | null} */
   let server = null;
   let port = null;
@@ -47,18 +50,25 @@ function createFileServer({
   async function start() {
     if (server) throw new Error('Server is already running.');
     requestedPort = getPort();
-    const s = http.createServer(
-      withLanGuard(createRouter({ getShares, getAllowUpload, upload: uploadOpts }), {
-        onReject,
-        getRemoteAddress,
-      })
-    );
+    const router = createRouter({
+      getShares,
+      getAllowUpload,
+      upload: uploadOpts,
+      onBytes: stats.recordBytes,
+    });
+    // Only requests the LAN guard lets through count as devices.
+    const counted = (req, res) => {
+      stats.recordRequest(remoteOf(req));
+      router(req, res);
+    };
+    const s = http.createServer(withLanGuard(counted, { onReject, getRemoteAddress }));
     s.requestTimeout = 0; // large uploads (plan 11) can take a long time
     s.headersTimeout = 30_000;
     s.keepAliveTimeout = 5_000;
     port = await listenWithFallback(s, { host, startPort: requestedPort });
     server = s;
     startedAt = Date.now();
+    stats.reset();
     return { port, requestedPort };
   }
 
@@ -69,6 +79,7 @@ function createFileServer({
     server = null;
     port = null;
     startedAt = null;
+    stats.stop();
     await new Promise((resolve) => {
       s.close(() => resolve());
       s.closeAllConnections();
@@ -79,7 +90,7 @@ function createFileServer({
     return { running: !!server, port, requestedPort, startedAt };
   }
 
-  return { start, stop, status, rejections: () => [...rejections] };
+  return { start, stop, status, stats: stats.snapshot, rejections: () => [...rejections] };
 }
 
 module.exports = { createFileServer };

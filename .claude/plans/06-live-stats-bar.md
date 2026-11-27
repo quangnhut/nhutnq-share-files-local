@@ -24,11 +24,11 @@ A slim bar at the bottom of the window, refreshed every second, shows **Devices*
 - **Settings panel:** three checkboxes, applied instantly (no restart).
 
 ## Steps
-- [ ] `stats.js` + `test/server/stats.test.js` (fake clock: device expiry at 60 s, speed window, uptime, IPv4-mapped normalisation)
-- [ ] `format.js` + tests
-- [ ] Hook stats into the router (requests) and the download/upload streams (bytes)
-- [ ] 1 s push loop in main, started/stopped with the server
-- [ ] Renderer bar + Settings toggles
+- [x] `stats.js` + `test/server/stats.test.js` (fake clock: device expiry at 60 s, speed window, uptime, IPv4-mapped normalisation)
+- [x] `format.js` + tests (loads as CommonJS and as a renderer `<script>`, like `validate.js`)
+- [x] Hook stats into the router (requests) and the download/upload streams (bytes). Only requests the LAN guard allows count as devices; uploads count file bytes, not multipart framing
+- [x] 1 s push loop in main, started/stopped with the server
+- [x] Renderer bar + Settings toggles. Toggles apply on **Save** (no restart), like the other settings; main broadcasts `settings:changed` so the bar updates live
 
 ## Acceptance criteria
 - A phone opening the page makes Devices go to 1, and it drops back to 0 about 60 s after the phone goes idle
