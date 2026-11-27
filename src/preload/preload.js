@@ -49,4 +49,9 @@ contextBridge.exposeInMainWorld('api', {
   },
   /** Opens a URL the app is currently showing in the default browser. */
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    /** @param {object} patch  e.g. { port: 8080 }; main validates it */
+    set: (patch) => ipcRenderer.invoke('settings:set', patch),
+  },
 });

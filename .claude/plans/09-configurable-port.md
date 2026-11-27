@@ -17,10 +17,10 @@ A Settings field for the base port, validated to 1024–65535 and saved. It's us
 - Fallback (plan 08) still applies relative to the chosen port, e.g. 8080 → 8080…8099.
 
 ## Steps
-- [ ] `validatePort` in `src/shared/validate.js` + tests (1023 ✗, 1024 ✓, 65535 ✓, 65536 ✗, `"3000"` string → coerce or reject consistently, 3000.5 ✗)
-- [ ] `settings:get` / `settings:set` IPC with main-side validation
-- [ ] Settings panel UI + "applies next start" notice + Restart now
-- [ ] `server.start()` reads the port from settings at start time
+- [x] `validatePort` in `src/shared/validate.js` + tests (1023 ✗, 1024 ✓, 65535 ✓, 65536 ✗, `"3000"` string → coerce or reject consistently, 3000.5 ✗) Digit-only strings are coerced. The file also loads as a plain `<script>` (`window.validate`), so renderer and main share one implementation
+- [x] `settings:get` / `settings:set` IPC with main-side validation
+- [x] Settings panel UI + "applies next start" notice + Restart now
+- [x] `server.start()` reads the port from settings at start time (already wired in plan 03 as `getPort: () => settings.load().port`; verified here)
 
 ## Acceptance criteria
 - Setting 8080 and restarting the server makes the URLs show `:8080`

@@ -18,4 +18,6 @@ module.exports = Object.freeze({
   NETWORK_URLS: 'network:urls',
   NETWORK_URLS_CHANGED: 'network:urlsChanged', // main → renderer push
   OPEN_EXTERNAL: 'app:openExternal',
+  SETTINGS_GET: 'settings:get',
+  SETTINGS_SET: 'settings:set',
 });

@@ -11,6 +11,7 @@ const { registerSharesIpc } = require('./shares-ipc');
 const { createFileServer } = require('./server/server');
 const { registerServerControl } = require('./server-control');
 const { registerNetworkIpc } = require('./network-ipc');
+const { registerSettingsIpc } = require('./settings-ipc');
 
 app.setName(APP_NAME);
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
@@ -85,6 +86,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     registerServerControl(fileServer);
     registerNetworkIpc({ getPort: () => fileServer.status().port });
+    registerSettingsIpc(settings);
 
     createWindow();
   });

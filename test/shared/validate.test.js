@@ -1,0 +1,68 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const { validatePort, validateSettingsPatch } = require('../../src/shared/validate');
+
+test('validatePort', async (t) => {
+  const cases = [
+    [1024, { ok: true, value: 1024 }],
+    [3000, { ok: true, value: 3000 }],
+    [65535, { ok: true, value: 65535 }],
+    ['3000', { ok: true, value: 3000 }], // <input type="number"> gives strings
+    [' 8080 ', { ok: true, value: 8080 }],
+    [1023, { ok: false }],
+    [80, { ok: false }],
+    [0, { ok: false }],
+    [-3000, { ok: false }],
+    [65536, { ok: false }],
+    [70000, { ok: false }],
+    [3000.5, { ok: false }],
+    ['3000.5', { ok: false }],
+    ['3e3', { ok: false }],
+    ['0x0bb8', { ok: false }],
+    ['', { ok: false }],
+    ['abc', { ok: false }],
+    [NaN, { ok: false }],
+    [Infinity, { ok: false }],
+    [null, { ok: false }],
+    [undefined, { ok: false }],
+    [true, { ok: false }],
+    [[3000], { ok: false }],
+  ];
+  for (const [input, expected] of cases) {
+    await t.test(JSON.stringify(input) ?? String(input), () => {
+      const r = validatePort(input);
+      assert.strictEqual(r.ok, expected.ok);
+      if (expected.ok) assert.strictEqual(r.value, expected.value);
+      else assert.strictEqual(r.error, 'Enter a whole number from 1024 to 65535.');
+    });
+  }
+});
+
+test('validateSettingsPatch: accepts known keys, coerces values', () => {
+  assert.deepStrictEqual(validateSettingsPatch({ port: '8080' }), { ok: true, value: { port: 8080 } });
+});
+
+test('validateSettingsPatch: rejects bad values, unknown keys and non-objects', () => {
+  assert.deepStrictEqual(validateSettingsPatch({ port: 80 }), {
+    ok: false,
+    error: 'Enter a whole number from 1024 to 65535.',
+  });
+  assert.deepStrictEqual(validateSettingsPatch({ shares: [] }), {
+    ok: false,
+    error: 'Unknown setting: shares',
+  });
+  assert.deepStrictEqual(validateSettingsPatch({ __proto__: { port: 3000 } }), { ok: true, value: {} });
+  for (const bad of [null, 'port', 3000, []]) {
+    assert.deepStrictEqual(validateSettingsPatch(bad), { ok: false, error: 'Invalid settings.' });
+  }
+});
+
+test('port bounds match constants.js', () => {
+  const { PORT_MIN, PORT_MAX } = require('../../src/shared/constants');
+  assert.strictEqual(validatePort(PORT_MIN).ok, true);
+  assert.strictEqual(validatePort(PORT_MIN - 1).ok, false);
+  assert.strictEqual(validatePort(PORT_MAX).ok, true);
+  assert.strictEqual(validatePort(PORT_MAX + 1).ok, false);
+});

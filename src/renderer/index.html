@@ -15,7 +15,44 @@
       <h1>nhutnqShareFiles</h1>
       <span class="tagline">LAN only · 100% private · no cloud</span>
       <span id="version" class="version"></span>
+      <button id="open-settings" class="icon-btn" type="button" title="Settings" aria-label="Settings">
+        ⚙
+      </button>
     </header>
+
+    <dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">
+      <form id="settings-form" method="dialog" novalidate>
+        <h2 id="settings-title">Settings</h2>
+
+        <label class="field">
+          <span class="field-label">Port</span>
+          <span class="field-row">
+            <input
+              id="port-input"
+              type="number"
+              min="1024"
+              max="65535"
+              step="1"
+              inputmode="numeric"
+              required
+            />
+            <button id="port-reset" class="link-btn" type="button">Reset to default</button>
+          </span>
+          <span class="field-help">1024 – 65535. If it's busy, the next 19 ports are tried.</span>
+          <span id="port-error" class="field-error" role="alert" hidden></span>
+        </label>
+
+        <div id="port-notice" class="tip" hidden>
+          <p>Port change applies next time you start the server.</p>
+          <button id="restart-now" class="btn btn-small btn-primary" type="button">Restart now</button>
+        </div>
+
+        <div class="dialog-actions">
+          <button id="settings-cancel" class="btn btn-secondary" type="button">Close</button>
+          <button id="settings-save" class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
 
     <main>
       <section class="panel" aria-labelledby="folders-title">
@@ -63,11 +100,13 @@
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+    <script src="../shared/validate.js"></script>
     <script src="toast.js"></script>
     <script src="folders.js"></script>
     <script src="drop.js"></script>
     <script src="urls.js"></script>
     <script src="server.js"></script>
+    <script src="settings.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>
