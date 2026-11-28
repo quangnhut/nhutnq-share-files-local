@@ -190,6 +190,9 @@ test('stop while a large download is streaming ends it promptly', async () => {
 
   const { stopMs, res } = await closed;
   assert.ok(stopMs < 2000, `stop took ${stopMs} ms`);
+  // A paused client never reads far enough to see the server's FIN (it sits behind buffered
+  // data), so 'close' could wait forever. Resume and read up to the cut.
+  res.resume();
   await new Promise((r) => (res.destroyed ? r() : res.once('close', r)));
   assert.strictEqual(res.complete, false, 'download was cut, not completed');
   assert.ok(await portIsFree(port));
