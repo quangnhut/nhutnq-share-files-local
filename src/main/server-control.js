@@ -9,8 +9,9 @@ const IPC = require('../shared/ipc-channels');
 
 /**
  * @param {ReturnType<typeof import('./server/server').createFileServer>} fileServer
+ * @param {{ onStatus?: (status: object) => void }} [opts]  e.g. the tray (plan 07)
  */
-function registerServerControl(fileServer) {
+function registerServerControl(fileServer, { onStatus = () => {} } = {}) {
   /** @type {{ state: 'stopped'|'starting'|'running'|'stopping'|'error', port: number|null, requestedPort: number|null, startedAt: number|null, error: string|null }} */
   let status = { state: 'stopped', port: null, requestedPort: null, startedAt: null, error: null };
   let statsTimer = null;
@@ -23,6 +24,7 @@ function registerServerControl(fileServer) {
   function set(next) {
     status = { ...status, ...next };
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.SERVER_STATUS_CHANGED, status);
+    onStatus(status);
     return status;
   }
 

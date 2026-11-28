@@ -26,11 +26,13 @@ The window's ✕ hides to the tray. The tray shows whether the server is running
 - Second instance launch → show the window (ties in with the single-instance lock from plan 01).
 
 ## Steps
-- [ ] Tray icons in `assets/`
-- [ ] `tray.js` + wiring in `main.js`
-- [ ] Close-to-tray + one-time balloon
-- [ ] Clean quit path with server stop + timeout
-- [ ] Tray updates on `server:status` and `stats:update` (tooltip device count, throttled to 5 s)
+- [x] Tray icons in `assets/`, drawn by `scripts/make-icons.js` (no dependencies; PNG 32 px + ICO 16/24/32/48 px)
+- [x] `tray.js` + wiring in `main.js`. Tooltip/icon/menu logic is the pure, tested `tray-model.js`
+- [x] Close-to-tray + one-time balloon (`displayBalloon` on Windows, a system notification elsewhere; `trayHintShown` in settings)
+- [x] Clean quit path with server stop + timeout: one `before-quit` handler for tray Quit, Cmd+Q and `app.quit()`. Windows `query-session-end`/`session-end` let the window close so shutdown is never blocked
+- [x] Tray updates on server status changes, and every 5 s for the tooltip device count
+
+**Still to check on Windows:** the tray icon itself, the balloon, left/double-click to open, and that shutting down Windows isn't blocked. On this Linux dev box the tray menu isn't scriptable, so Quit was driven through `app.quit()` (the call the Quit item makes).
 
 ## Acceptance criteria
 - Closing the window keeps the server reachable from the phone

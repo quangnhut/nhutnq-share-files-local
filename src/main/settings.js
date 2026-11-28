@@ -13,6 +13,7 @@ const DEFAULTS = Object.freeze({
   stats: { showDevices: true, showSpeed: true, showUptime: true },
   allowUpload: true,
   firewallTipDismissed: false,
+  trayHintShown: false,
 });
 
 function isPlainObject(v) {

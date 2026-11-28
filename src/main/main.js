@@ -12,12 +12,18 @@ const { createFileServer } = require('./server/server');
 const { registerServerControl } = require('./server-control');
 const { registerNetworkIpc } = require('./network-ipc');
 const { registerSettingsIpc } = require('./settings-ipc');
+const { getLanUrls } = require('./network');
+const { createTray } = require('./tray');
 
 app.setName(APP_NAME);
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
 /** @type {BrowserWindow | null} */
 let win = null;
+/** Set once the user really wants to quit (tray Quit, Windows shutdown); until then ✕ only hides. */
+let quitting = false;
+/** Called when the window is first hidden to the tray (one-time hint). */
+let onHiddenToTray = () => {};
 
 function createWindow() {
   win = new BrowserWindow({
@@ -39,6 +45,16 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  // Closing the window keeps the app (and the server) running in the tray (plan 07).
+  win.on('close', (e) => {
+    if (quitting) return;
+    e.preventDefault();
+    win.hide();
+    onHiddenToTray();
+  });
+  // Windows log-off / shutdown: let the window close so we never block the session ending.
+  win.on('query-session-end', () => (quitting = true));
+  win.on('session-end', () => (quitting = true));
   win.on('closed', () => (win = null));
 }
 
@@ -85,9 +101,45 @@ if (!app.requestSingleInstanceLock()) {
       getPort: () => settings.load().port,
       getAllowUpload: () => settings.load().allowUpload, // read per request: no restart needed
     });
-    registerServerControl(fileServer);
+    let tray = null;
+    const control = registerServerControl(fileServer, { onStatus: () => tray?.refresh() });
     registerNetworkIpc({ getPort: () => fileServer.status().port });
     registerSettingsIpc(settings);
+
+    tray = createTray({
+      getInput: () => {
+        const status = control.getStatus();
+        const urls = status.port ? getLanUrls(status.port) : [];
+        return {
+          status,
+          devices: fileServer.stats().devices,
+          primaryUrl: urls.find((u) => u.primary)?.url ?? null,
+        };
+      },
+      onOpen: focusWindow,
+      onToggle: () => (control.getStatus().state === 'running' ? control.stop() : control.start()),
+      onQuit: () => app.quit(),
+    });
+    setInterval(() => tray.refresh(), 5000).unref(); // device count in the tooltip
+
+    onHiddenToTray = () => {
+      if (settings.load().trayHintShown) return;
+      settings.save({ ...settings.load(), trayHintShown: true });
+      tray.notify(APP_NAME, `${APP_NAME} is still running in the tray. Use Quit there to exit.`);
+    };
+
+    // One quit path for everything (tray Quit, Cmd+Q, app.quit()): stop the server first, at most 5 s.
+    let cleanedUp = false;
+    app.on('before-quit', (e) => {
+      quitting = true;
+      if (cleanedUp) return;
+      e.preventDefault();
+      Promise.race([control.stop(), new Promise((r) => setTimeout(r, 5000))]).finally(() => {
+        cleanedUp = true;
+        tray.destroy();
+        app.quit();
+      });
+    });
 
     createWindow();
   });
@@ -96,8 +148,6 @@ if (!app.requestSingleInstanceLock()) {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 
-  app.on('window-all-closed', () => {
-    // Plan 07 replaces this with close-to-tray.
-    if (process.platform !== 'darwin') app.quit();
-  });
+  // Stay alive in the tray even if the window is gone; only Quit exits.
+  app.on('window-all-closed', () => {});
 }
