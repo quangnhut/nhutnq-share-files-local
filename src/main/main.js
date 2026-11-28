@@ -32,6 +32,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 520,
     title: APP_NAME,
+    icon: path.join(__dirname, '..', '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     show: false,
     autoHideMenuBar: true,
     webPreferences: {

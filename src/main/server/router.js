@@ -11,7 +11,7 @@ const fs = require('fs');
 const { resolveSafePath } = require('./safe-path');
 const { renderShareList, renderFolder, parseListQuery } = require('./listing');
 const { sendFile } = require('./download');
-const { serveAsset } = require('./assets');
+const { serveAsset, serveFavicon } = require('./assets');
 const { handleUpload, formatLimit } = require('./upload');
 const { page, escapeHtml } = require('./html');
 
@@ -63,10 +63,7 @@ function createRouter({ getShares, getAllowUpload, upload, onBytes = () => {} })
     if (isPost && !m) return sendText(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
 
     if (pathname === '/') return sendHtml(req, res, await renderShareList(getShares()));
-    if (pathname === '/favicon.ico') {
-      res.writeHead(204); // app icon arrives with packaging (plan 13)
-      return res.end();
-    }
+    if (pathname === '/favicon.ico') return serveFavicon(req, res);
     if (pathname.startsWith('/_assets/')) {
       if (serveAsset(req, res, pathname.slice('/_assets/'.length))) return;
       return sendText(res, 404, 'Not found');

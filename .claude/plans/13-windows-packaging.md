@@ -40,11 +40,14 @@ Produce `nhutnqShareFiles-Setup-<ver>.exe` (NSIS) and a portable exe for Windows
 - Per-user install, so no admin rights are needed. The firewall prompt still appears on first Start (plan 12).
 
 ## Steps
-- [ ] App icon set in `assets/`
-- [ ] `build` config + `dist:win` script
+- [x] App icon set in `assets/`: `icon.ico` 16–256 px, `icon.png` 512 px and `favicon.ico`, drawn by `scripts/make-icons.js` (`npm run icons`). The browser page now serves the real favicon
+- [x] `build` config + `dist:win` script (electron-builder 26.18.0, `"author": "nhutnq"`, `publish: null`)
 - [ ] Build on Windows (or Linux + wine) → check artefact names
+  - Done on Linux without wine up to the installer: `release/win-unpacked/nhutnqShareFiles.exe` with the right version info (ProductName/FileDescription/InternalName nhutnqShareFiles, 0.1.0, company nhutnq) and the 256 px icon; `app.asar` holds only `src/`, `assets/`, `package.json`, busboy and streamsearch; `en-US` locale only; no update metadata
+  - **Blocked:** the NSIS step (installer and portable) needs wine on Linux. Run `npm run dist:win` on Windows, or install wine here
+  - A Linux build of the same package (`--linux dir`) ran correctly from `app.asar`: server, folder page, CSS/JS, favicon, download; no outbound connections
 - [ ] Smoke test on a clean Windows 10 and 11 VM: install, launch, share, phone download/upload, tray quit, uninstall (removes the app; `userData` is kept unless the user opts in)
-- [ ] README "Install" section
+- [x] README "Install" and "Build from source" sections
 
 ## Acceptance criteria
 - Installer and portable exe both launch on clean Windows 10/11 x64 without admin rights

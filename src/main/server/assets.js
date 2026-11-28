@@ -19,6 +19,9 @@ for (const [name, type] of Object.entries(TYPES)) {
 }
 const version = hash.digest('hex').slice(0, 10);
 
+// App icon from scripts/make-icons.js (plan 13). Fixed URL, so a 1-day cache rather than immutable.
+const favicon = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'assets', 'favicon.ico'));
+
 /** @returns {boolean} false if `name` isn't an asset */
 function serveAsset(req, res, name) {
   const f = Object.hasOwn(files, name) && files[name];
@@ -32,4 +35,13 @@ function serveAsset(req, res, name) {
   return true;
 }
 
-module.exports = { serveAsset, version };
+function serveFavicon(req, res) {
+  res.writeHead(200, {
+    'Content-Type': 'image/x-icon',
+    'Content-Length': favicon.length,
+    'Cache-Control': 'public, max-age=86400',
+  });
+  res.end(req.method === 'HEAD' ? undefined : favicon);
+}
+
+module.exports = { serveAsset, serveFavicon, version };

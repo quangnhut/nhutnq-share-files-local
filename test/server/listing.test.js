@@ -168,7 +168,7 @@ test('breadcrumb links each level', async () => {
   assert.match(r.body, /aria-current="page">Deeper</);
 });
 
-test('assets: versioned links, long cache, no external URLs; favicon 204', async () => {
+test('assets: versioned links, long cache, no external URLs; app favicon', async () => {
   const page = await get('/s/lst001/');
   const css = page.body.match(/href="(\/_assets\/app\.css\?v=[0-9a-f]+)"/);
   const js = page.body.match(/src="(\/_assets\/app\.js\?v=[0-9a-f]+)"/);
@@ -184,5 +184,8 @@ test('assets: versioned links, long cache, no external URLs; favicon 204', async
 
   assert.strictEqual((await get('/_assets/nope.js')).status, 404);
   assert.strictEqual((await get('/_assets/../server.js')).status, 404);
-  assert.strictEqual((await get('/favicon.ico')).status, 204);
+  const fav = await get('/favicon.ico');
+  assert.strictEqual(fav.status, 200);
+  assert.strictEqual(fav.headers['content-type'], 'image/x-icon');
+  assert.match(fav.headers['cache-control'], /max-age=86400/);
 });

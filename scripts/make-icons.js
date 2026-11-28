@@ -1,9 +1,12 @@
 'use strict';
 
-// Draws the tray icons with no dependencies (plan 07):
-//   assets/tray-idle.png|ico     grey folder        (server stopped)
-//   assets/tray-running.png|ico  yellow folder + green dot (server running)
-// .ico holds 16/24/32/48 px PNGs (Windows picks the right one for the DPI); .png is 32 px for Linux.
+// Draws all icons with no dependencies:
+//   assets/tray-idle.png|ico     grey folder              (tray, server stopped; plan 07)
+//   assets/tray-running.png|ico  yellow folder + green dot (tray, server running; plan 07)
+//   assets/icon.ico              app icon 16–256 px       (exe, Start menu, installer; plan 13)
+//   assets/icon.png              app icon 512 px          (window icon on Linux; plan 13)
+//   assets/favicon.ico           16/32/48 px              (browser page; plan 13)
+// .ico files hold PNG entries (Windows picks the right size for the DPI).
 // Run: node scripts/make-icons.js
 
 const fs = require('fs');
@@ -127,3 +130,11 @@ for (const [name, running] of [
   fs.writeFileSync(path.join(OUT, `${name}.png`), images.find((i) => i.size === 32).data);
   console.log(`assets/${name}.ico (${SIZES.join('/')} px) + ${name}.png (32 px)`);
 }
+
+// App icon and favicon: the "running" design at full size.
+const APP_SIZES = [16, 24, 32, 48, 64, 128, 256];
+const appImages = APP_SIZES.map((size) => ({ size, data: png(size, render(size, true)) }));
+fs.writeFileSync(path.join(OUT, 'icon.ico'), ico(appImages));
+fs.writeFileSync(path.join(OUT, 'icon.png'), png(512, render(512, true)));
+fs.writeFileSync(path.join(OUT, 'favicon.ico'), ico(appImages.filter((i) => [16, 32, 48].includes(i.size))));
+console.log(`assets/icon.ico (${APP_SIZES.join('/')} px) + icon.png (512 px) + favicon.ico (16/32/48 px)`);

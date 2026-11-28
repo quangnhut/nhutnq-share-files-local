@@ -3,6 +3,7 @@
   "productName": "nhutnqShareFiles",
   "version": "0.1.0",
   "description": "Turn your Windows PC into a fast LAN file server. LAN only, 100% private, no cloud.",
+  "author": "nhutnq",
   "main": "src/main/main.js",
   "type": "commonjs",
   "private": true,
@@ -11,7 +12,9 @@
     "dev": "electron .",
     "test": "node --test --test-timeout=30000 \"test/**/*.test.js\"",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "icons": "node scripts/make-icons.js",
+    "dist:win": "electron-builder --win"
   },
   "repository": {
     "type": "git",
@@ -20,11 +23,58 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
     "prettier": "^3.10.1"
   },
   "dependencies": {
     "busboy": "^1.6.0"
+  },
+  "build": {
+    "appId": "com.nhutnq.sharefiles",
+    "productName": "nhutnqShareFiles",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json",
+      "!**/*.test.js"
+    ],
+    "asar": true,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "nhutnqShareFiles",
+      "artifactName": "nhutnqShareFiles-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "nhutnqShareFiles-${version}-portable.${ext}"
+    },
+    "publish": null
   }
 }
