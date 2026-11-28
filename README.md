@@ -25,6 +25,7 @@ Devices on the network get a polished folder-listing page — click a folder to 
 2. The app isn't code-signed yet, so Windows SmartScreen may warn: click **More info → Run anyway**.
 3. No admin rights needed: it installs for your user only.
 4. The first time you click **Start Server**, Windows Firewall asks for access. Allow it on **Private networks** only, never Public.
+5. Uploads from other devices are **off by default**. To let phones add files, open ⚙ Settings and tick **Allow uploads from other devices**.
 
 LAN only, 100% private: the app never connects to the internet, has no accounts, and sends no telemetry. Uninstalling keeps your settings unless you delete `%APPDATA%\nhutnqShareFiles`.
 

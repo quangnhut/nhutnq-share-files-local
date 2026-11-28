@@ -60,3 +60,8 @@ test('load returns a copy, not the shared defaults object', () => {
   store.load().shares.push('x');
   assert.deepStrictEqual(DEFAULTS.shares, []);
 });
+
+test('uploads from other devices are off by default (product decision)', () => {
+  assert.strictEqual(DEFAULTS.allowUpload, false);
+  assert.strictEqual(createSettingsStore(tmpDir()).load().allowUpload, false);
+});

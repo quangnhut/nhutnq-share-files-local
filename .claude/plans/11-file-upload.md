@@ -35,7 +35,7 @@ From the browser page, devices can upload one or more files (each up to **5000 M
 - When uploads are disabled, the button is hidden and the page shows nothing about uploads.
 
 ### Desktop UI
-- Settings: an "Allow uploads from other devices" toggle (default on, see open question 1 in `00-overview.md`).
+- Settings: an "Allow uploads from other devices" toggle, **off by default** (decision in `00-overview.md`).
 - Optional toast in the app: "Received IMG_2041.jpg (4.2 MB) from 192.168.1.33".
 
 ## Steps

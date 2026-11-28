@@ -11,7 +11,7 @@ const DEFAULTS = Object.freeze({
   port: DEFAULT_PORT,
   shares: [],
   stats: { showDevices: true, showSpeed: true, showUptime: true },
-  allowUpload: true,
+  allowUpload: false, // off until the user turns it on in Settings
   firewallTipDismissed: false,
   trayHintShown: false,
 });

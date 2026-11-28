@@ -34,7 +34,7 @@ A lightweight Electron app that turns a Windows PC into a fast LAN file server. 
   "port": 3000,
   "shares": [{ "id": "k3f9a2", "name": "Movies", "path": "D:\\Movies" }],
   "stats": { "showDevices": true, "showSpeed": true, "showUptime": true },
-  "allowUpload": true
+  "allowUpload": false
 }
 ```
 
@@ -63,7 +63,7 @@ Work in the table's order. Each plan has **Steps** (tick as you go), **Acceptanc
 - No new outbound network call (the `lan-only-check` hook is quiet)
 - README updated only if user-visible behaviour changed
 
-## Open questions for the user
-1. **Upload permission.** Uploads are on by default (`allowUpload: true`), with an off switch in Settings. Should they be off by default instead?
-2. **Access PIN.** Anyone on the same Wi-Fi can browse, which matches the README. Do you want an optional PIN for shared/public Wi-Fi? (Not planned yet.)
-3. **Auto-start with Windows.** It's not in the README, so it isn't planned.
+## Decisions (2026-11-28)
+1. **Uploads are off by default** (`allowUpload: false`). The user turns them on in Settings → "Allow uploads from other devices".
+2. **No access PIN.** Anyone on the same Wi-Fi can browse, as the README describes.
+3. **No auto-start with Windows.**
