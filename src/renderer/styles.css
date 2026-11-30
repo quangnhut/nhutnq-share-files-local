@@ -577,6 +577,11 @@ main {
   gap: 6px;
 }
 
+/* `.field input` sizes the port box; checkboxes in a `.field` group keep their natural size. */
+.check input {
+  width: auto;
+}
+
 .stats-bar[hidden],
 .stats-bar [hidden] {
   display: none;
