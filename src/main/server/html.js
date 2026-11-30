@@ -38,7 +38,7 @@ function page(title, body, lang) {
 <link rel="stylesheet" href="/_assets/app.css?v=${version}">
 <script src="/_assets/app.js?v=${version}" defer></script>
 </head><body>${ICONS}
-<header class="top"><a class="brand" href="/">${APP_NAME}</a></header>
+<header class="top"><a class="brand" href="/"><img class="logo" src="/_assets/logo.png?v=${version}" alt="" width="28" height="28">${APP_NAME}</a></header>
 <main>${body}</main>
 </body></html>`;
 }

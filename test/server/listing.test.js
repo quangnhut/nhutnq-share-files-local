@@ -186,6 +186,19 @@ test('assets: versioned links, long cache, no external URLs; app favicon', async
 
   assert.strictEqual((await get('/_assets/nope.js')).status, 404);
   assert.strictEqual((await get('/_assets/../server.js')).status, 404);
+  const logo = page.body.match(/<img class="logo" src="(\/_assets\/logo\.png\?v=[0-9a-f]+)"/);
+  assert.ok(logo, 'header shows the logo');
+  const l = await new Promise((resolve) =>
+    http.get({ host: '127.0.0.1', port, path: logo[1], agent: false }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ headers: res.headers, body: Buffer.concat(chunks) }));
+    })
+  );
+  assert.strictEqual(l.headers['content-type'], 'image/png');
+  assert.match(l.headers['cache-control'], /immutable/);
+  assert.deepStrictEqual([...l.body.subarray(1, 4)], [...Buffer.from('PNG')]);
+
   const fav = await get('/favicon.ico');
   assert.strictEqual(fav.status, 200);
   assert.strictEqual(fav.headers['content-type'], 'image/x-icon');

@@ -8,19 +8,24 @@ const fs = require('fs');
 const path = require('path');
 
 const WEB_DIR = path.join(__dirname, '..', '..', 'web');
-const TYPES = { 'app.css': 'text/css; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8' };
+const ASSETS_DIR = path.join(__dirname, '..', '..', '..', 'assets');
+const TYPES = {
+  'app.css': ['text/css; charset=utf-8', WEB_DIR],
+  'app.js': ['text/javascript; charset=utf-8', WEB_DIR],
+  'logo.png': ['image/png', ASSETS_DIR], // page header logo, drawn by scripts/make-icons.js
+};
 
 const files = {};
 const hash = crypto.createHash('sha256');
-for (const [name, type] of Object.entries(TYPES)) {
-  const body = fs.readFileSync(path.join(WEB_DIR, name));
+for (const [name, [type, dir]] of Object.entries(TYPES)) {
+  const body = fs.readFileSync(path.join(dir, name));
   files[name] = { body, type };
   hash.update(body);
 }
 const version = hash.digest('hex').slice(0, 10);
 
 // App icon from scripts/make-icons.js (plan 13). Fixed URL, so a 1-day cache rather than immutable.
-const favicon = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'assets', 'favicon.ico'));
+const favicon = fs.readFileSync(path.join(ASSETS_DIR, 'favicon.ico'));
 
 /** @returns {boolean} false if `name` isn't an asset */
 function serveAsset(req, res, name) {

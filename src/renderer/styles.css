@@ -53,6 +53,10 @@ body {
 }
 
 .app-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
   margin: 0;
   font-size: 18px;
 }
@@ -632,6 +636,17 @@ body.is-loading {
   width: min(560px, calc(100% - 32px));
   max-height: calc(100% - 48px);
   overflow-y: auto;
+}
+
+.intro-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.dialog .intro-head h2 {
+  margin: 0;
 }
 
 .intro h3 {
