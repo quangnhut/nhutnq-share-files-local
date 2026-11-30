@@ -26,6 +26,7 @@ function makeServer(extra = {}) {
     getShares: () => shares,
     getPort: () => 0, // OS picks a free port
     host: '127.0.0.1',
+    getLanguage: () => 'en',
     ...extra,
   });
   return { server, setShares: (s) => (shares = s) };

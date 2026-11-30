@@ -581,3 +581,81 @@ main {
 #stat-devices.is-live {
   color: var(--primary);
 }
+
+/* Hidden until the saved language is applied, so text never flashes in the wrong language (plan 14). */
+body.is-loading {
+  visibility: hidden;
+}
+
+/* Language switch (plan 14): two flag buttons, the active one outlined. */
+.lang-switch {
+  display: flex;
+  gap: 4px;
+  align-self: center;
+}
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-btn:hover,
+.lang-btn:focus-visible {
+  background: var(--border);
+  color: var(--text);
+}
+
+.lang-btn[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.flag {
+  width: 21px;
+  height: 14px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 15%);
+}
+
+/* Intro dialog (plan 14). */
+.dialog.intro {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
+}
+
+.intro h3 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+
+.intro p {
+  margin: 0;
+}
+
+.intro-list,
+.intro-steps {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.intro-list li,
+.intro-steps li {
+  margin: 3px 0;
+}
+
+.intro .intro-credit {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}

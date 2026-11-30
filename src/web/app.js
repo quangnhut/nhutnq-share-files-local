@@ -47,7 +47,16 @@
   const form = document.querySelector('form.upload');
   if (!form) return;
   const max = Number(form.dataset.maxUpload);
-  const limit = form.querySelector('.upload-hint').textContent.replace(/^Max | per file$/g, '');
+  const limit = form.dataset.limit;
+  // Strings in the page's language, from the server (plan 14).
+  let strings = {};
+  try {
+    strings = JSON.parse(document.getElementById('i18n').textContent);
+  } catch {
+    // no strings: the keys show, uploads still work
+  }
+  const t = (key, vars = {}) =>
+    (strings[key] || key).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
   const input = form.querySelector('input[type="file"]');
   const list = document.getElementById('uploads');
   let active = 0;
@@ -65,10 +74,10 @@
   };
   const fmtTime = (s) =>
     s < 60
-      ? `${Math.ceil(s)} s`
+      ? t('up.sec', { s: Math.ceil(s) })
       : s < 3600
-        ? `${Math.floor(s / 60)} min ${Math.floor(s % 60)} s`
-        : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+        ? t('up.min', { m: Math.floor(s / 60), s: Math.floor(s % 60) })
+        : t('up.hour', { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60) });
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -84,11 +93,11 @@
     const bar = el('progress', 'upload-bar');
     bar.max = 100;
     bar.value = 0;
-    const status = el('span', 'upload-status', 'Waiting…');
+    const status = el('span', 'upload-status', t('up.waiting'));
     const cancel = el('button', 'upload-cancel', '✕');
     cancel.type = 'button';
-    cancel.title = 'Cancel';
-    cancel.setAttribute('aria-label', `Cancel ${file.name}`);
+    cancel.title = t('up.cancel');
+    cancel.setAttribute('aria-label', t('up.cancelName', { name: file.name }));
     const bottom = el('div', 'upload-bottom');
     bottom.append(status, cancel);
     li.append(top, bar, bottom);
@@ -104,7 +113,7 @@
 
   function send(file) {
     const r = row(file);
-    if (file.size > max) return done(r, `Too large (max ${limit})`, 'is-error');
+    if (file.size > max) return done(r, t('up.tooLarge', { limit }), 'is-error');
 
     active++;
     const xhr = new XMLHttpRequest();
@@ -117,7 +126,7 @@
       const secs = (performance.now() - t0) / 1000;
       const speed = e.loaded / Math.max(secs, 0.001);
       r.bar.value = (e.loaded / e.total) * 100;
-      const left = speed > 0 ? ` · ${fmtTime((e.total - e.loaded) / speed)} left` : '';
+      const left = speed > 0 ? ` · ${t('up.left', { time: fmtTime((e.total - e.loaded) / speed) })}` : '';
       r.status.textContent = `${Math.floor(r.bar.value)}% · ${fmt(speed)}/s${left}`;
     };
     xhr.onload = () => {
@@ -130,13 +139,13 @@
       if (xhr.status === 201) {
         saved++;
         r.bar.value = 100;
-        done(r, `Saved as ${body.files?.[0]?.name ?? file.name}`, 'is-done');
+        done(r, t('up.savedAs', { name: body.files?.[0]?.name ?? file.name }), 'is-done');
       } else {
-        done(r, body.error || `Upload failed (${xhr.status})`, 'is-error');
+        done(r, body.error || t('up.failed', { status: xhr.status }), 'is-error');
       }
     };
-    xhr.onerror = () => done(r, 'Connection lost', 'is-error');
-    xhr.onabort = () => done(r, 'Cancelled', 'is-error');
+    xhr.onerror = () => done(r, t('up.lost'), 'is-error');
+    xhr.onabort = () => done(r, t('up.cancelled'), 'is-error');
     xhr.onloadend = () => {
       active--;
       if (active === 0 && saved > 0) setTimeout(() => location.reload(), 1000);

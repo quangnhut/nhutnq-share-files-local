@@ -69,6 +69,7 @@ fs.mkdirSync(path.join(shareDir, 'Sub'), { recursive: true });
 fs.writeFileSync(path.join(tmp, 'outside.txt'), 'outside');
 
 let allowUpload = true;
+let language = 'en';
 let freeBytes = Infinity;
 let server;
 let port;
@@ -78,6 +79,7 @@ test.before(async () => {
     getPort: () => 0,
     host: '127.0.0.1',
     getAllowUpload: () => allowUpload,
+    getLanguage: () => language, // English unless a test switches it (plan 14)
     upload: { maxBytes: 1024, getFreeBytes: async () => freeBytes }, // test-size limit
   });
   ({ port } = await server.start());
@@ -299,13 +301,47 @@ test('folder page shows the upload form only when allowed', async () => {
   const on = await page('/s/inb001/');
   assert.match(
     on,
-    /<form class="upload" method="post" enctype="multipart\/form-data" data-max-upload="1024">/
+    /<form class="upload" method="post" enctype="multipart\/form-data" data-max-upload="1024" data-limit="1 KB">/
   );
   assert.match(on, /Max 1 KB per file/);
+  // Strings for app.js ride along as a JSON data block, never as executable script (plan 14).
+  const block = on.match(/<script type="application\/json" id="i18n">([^<]*)<\/script>/);
+  assert.ok(block, 'i18n data block present');
+  assert.strictEqual(JSON.parse(block[1])['up.waiting'], 'Waiting…');
   allowUpload = false;
   try {
     assert.doesNotMatch(await page('/s/inb001/'), /class="upload"/);
   } finally {
+    allowUpload = true;
+  }
+});
+
+test('Vietnamese: upload errors and the upload widget strings follow the PC language (plan 14)', async () => {
+  language = 'vi';
+  try {
+    const big = await post('/s/inb001/', multipart([{ name: 'big.bin', content: Buffer.alloc(5000) }]));
+    assert.strictEqual(big.status, 413);
+    assert.strictEqual(big.json.error, 'Tệp vượt quá giới hạn 1 KB');
+    assert.match(big.headers['content-type'], /charset=utf-8/);
+
+    allowUpload = false;
+    const off = await post('/s/inb001/', multipart([{ name: 'x.txt', content: 'x' }]));
+    assert.strictEqual(off.json.error, 'Tính năng tải lên đang tắt trên máy tính.');
+    allowUpload = true;
+
+    const html = await new Promise((resolve) =>
+      http.get({ host: '127.0.0.1', port, path: '/s/inb001/', agent: false }, (res) => {
+        let b = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => (b += c));
+        res.on('end', () => resolve(b));
+      })
+    );
+    assert.match(html, /Tối đa 1 KB mỗi tệp/);
+    const block = html.match(/<script type="application\/json" id="i18n">([^<]*)<\/script>/);
+    assert.strictEqual(JSON.parse(block[1])['up.waiting'], 'Đang chờ…');
+  } finally {
+    language = 'en';
     allowUpload = true;
   }
 });

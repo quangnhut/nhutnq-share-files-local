@@ -7,9 +7,11 @@
   const speed = document.getElementById('stat-speed');
   const uptime = document.getElementById('stat-uptime');
   const { formatBytes, formatDuration } = window.format;
+  let last = { devices: 0, speedIn: 0, speedOut: 0, uptimeMs: 0 };
 
   function render(s) {
-    devices.textContent = `● ${s.devices} device${s.devices === 1 ? '' : 's'}`;
+    last = s;
+    devices.textContent = window.lang.tn('stats.devices', s.devices);
     devices.classList.toggle('is-live', s.devices > 0);
     speed.textContent = `↓ ${formatBytes(s.speedOut)}/s ↑ ${formatBytes(s.speedIn)}/s`;
     uptime.textContent = `⏱ ${formatDuration(s.uptimeMs)}`;
@@ -23,6 +25,7 @@
     bar.hidden = !(stats.showDevices || stats.showSpeed || stats.showUptime);
   }
 
+  window.lang.onChange(() => render(last));
   window.api.stats.onUpdate(render);
   window.api.settings.onChanged(applyVisibility);
   window.api.stats.get().then(render);

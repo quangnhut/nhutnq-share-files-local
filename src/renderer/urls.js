@@ -4,6 +4,7 @@
 (() => {
   const box = document.getElementById('urls');
   const list = document.getElementById('url-list');
+  const { t } = window.lang;
   let port = null;
   let urls = [];
 
@@ -23,8 +24,8 @@
 
   async function copy(b, url) {
     await navigator.clipboard.writeText(url);
-    b.textContent = 'Copied ✓';
-    setTimeout(() => (b.textContent = 'Copy'), 1500);
+    b.textContent = t('urls.copied');
+    setTimeout(() => (b.textContent = t('urls.copy')), 1500);
   }
 
   function row(u) {
@@ -35,13 +36,13 @@
     const text = el('div', 'url-text');
     text.append(el('span', 'url', u.url));
     const meta = el('span', 'url-meta', u.name);
-    if (u.primary) meta.prepend(el('span', 'badge badge-ok', 'Recommended'));
-    if (u.kind === 'virtual') meta.append(el('span', 'badge', 'virtual'));
+    if (u.primary) meta.prepend(el('span', 'badge badge-ok', t('urls.recommended')));
+    if (u.kind === 'virtual') meta.append(el('span', 'badge', t('urls.virtual')));
     text.append(meta);
     li.append(
       text,
-      button('Copy', (b) => copy(b, u.url)),
-      button('Open', () => window.api.openExternal(u.url))
+      button(t('urls.copy'), (b) => copy(b, u.url)),
+      button(t('urls.open'), () => window.api.openExternal(u.url))
     );
     return li;
   }
@@ -57,12 +58,12 @@
       const li = el('li', 'url-row');
       const text = el('div', 'url-text');
       text.append(
-        el('span', 'msg-error', 'No network connection — connect to Wi-Fi to share.'),
-        el('span', 'url-meta', `This PC only: ${local}`)
+        el('span', 'msg-error', t('urls.noNetwork')),
+        el('span', 'url-meta', t('urls.thisPcOnly', { url: local }))
       );
       li.append(
         text,
-        button('Open', () => window.api.openExternal(local))
+        button(t('urls.open'), () => window.api.openExternal(local))
       );
       list.append(li);
     }
@@ -74,6 +75,7 @@
     render();
   }
 
+  window.lang.onChange(render);
   window.api.server.onStatus(onStatus);
   window.api.network.onUrls((next) => {
     urls = next;

@@ -6,6 +6,31 @@ const fs = require('fs');
 const path = require('path');
 const { escapeHtml, page, icon } = require('./html');
 const { lookup } = require('./mime');
+const { t, tn } = require('../../shared/i18n');
+
+// Strings app.js needs (upload widget), written into folder pages as a JSON data block (plan 14).
+const CLIENT_KEYS = [
+  'up.waiting',
+  'up.cancel',
+  'up.cancelName',
+  'up.tooLarge',
+  'up.left',
+  'up.savedAs',
+  'up.failed',
+  'up.lost',
+  'up.cancelled',
+  'up.sec',
+  'up.min',
+  'up.hour',
+];
+
+/** `<script type="application/json">` is data, not script: CSP `script-src 'self'` still holds. */
+function clientStrings(lang) {
+  const strings = Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(lang, k)]));
+  // `<` escaped so no string can ever close the <script> element.
+  const json = JSON.stringify(strings).replace(/</g, '\\u003c');
+  return `<script type="application/json" id="i18n">${json}</script>`;
+}
 
 const PAGE_SIZE = 1000;
 const STAT_CHUNK = 256; // bound concurrent stats on huge folders
@@ -100,20 +125,30 @@ async function countVisible(dir) {
 
 const qs = (params) => `?${new URLSearchParams(params).toString().replace(/&/g, '&amp;')}`;
 
-/** @param {{ id: string, name: string, path: string }[]} shares */
-async function renderShareList(shares) {
+/**
+ * @param {{ id: string, name: string, path: string }[]} shares
+ * @param {string} [lang]
+ */
+async function renderShareList(shares, lang) {
+  const title = t(lang, 'web.sharedFolders');
   if (!shares.length) {
-    return page('Shared folders', '<p class="empty">No folders shared yet.</p>');
+    return page(title, `<p class="empty">${escapeHtml(t(lang, 'web.noShares'))}</p>`, lang);
   }
   const counts = await Promise.all(shares.map((s) => countVisible(s.path)));
   const rows = shares
     .map((s, i) => {
-      const meta = counts[i] === null ? 'Not available' : `${counts[i]} item${counts[i] === 1 ? '' : 's'}`;
+      const meta = escapeHtml(
+        counts[i] === null ? t(lang, 'web.notAvailable') : tn(lang, 'folders.items', counts[i])
+      );
       return `<li class="row dir"><a class="main" href="/s/${encodeURIComponent(s.id)}/">${icon('folder')}<span class="name">${escapeHtml(s.name)}</span>
 <span class="meta">${meta}</span></a></li>`;
     })
     .join('');
-  return page('Shared folders', `<h1 class="title">Shared folders</h1><ul class="list shares">${rows}</ul>`);
+  return page(
+    title,
+    `<h1 class="title">${escapeHtml(title)}</h1><ul class="list shares">${rows}</ul>`,
+    lang
+  );
 }
 
 /**
@@ -122,8 +157,10 @@ async function renderShareList(shares) {
  * @param {string[]} crumbs   decoded path segments below the share root
  * @param {{ sort: string, order: string, page: number }} q
  * @param {{ maxBytes: number, label: string } | null} [uploadUi]  null when uploads are off
+ * @param {string} [lang]
  */
-async function renderFolder(share, dir, crumbs, q, uploadUi = null) {
+async function renderFolder(share, dir, crumbs, q, uploadUi = null, lang) {
+  const tx = (key, vars) => escapeHtml(t(lang, key, vars));
   const all = sortEntries(await readEntries(dir), q);
   const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   const pageNo = Math.min(q.page, pages);
@@ -138,7 +175,7 @@ async function renderFolder(share, dir, crumbs, q, uploadUi = null) {
     levels.push({ name: c, href });
   }
   const crumbHtml = [
-    '<a href="/">Home</a>',
+    `<a href="/">${tx('web.home')}</a>`,
     ...levels.map((l, i) =>
       i === levels.length - 1
         ? `<span aria-current="page">${escapeHtml(l.name)}</span>`
@@ -161,43 +198,44 @@ async function renderFolder(share, dir, crumbs, q, uploadUi = null) {
         return `<li class="row dir"><a class="main" href="${enc}/">${icon('folder')}<span class="name">${name}</span></a><span class="size"></span><span class="date">${formatDate(e.mtime)}</span><span class="act"></span></li>`;
       }
       const info = lookup(e.name);
-      const view = info.inline ? `<a class="view" href="${enc}?inline=1">View</a>` : '';
+      const view = info.inline ? `<a class="view" href="${enc}?inline=1">${tx('web.view')}</a>` : '';
       return `<li class="row file"><a class="main" href="${enc}" download>${icon(info.kind)}<span class="name">${name}</span></a><span class="size">${formatSize(e.size)}</span><span class="date">${formatDate(e.mtime)}</span><span class="act">${view}</span></li>`;
     })
     .join('');
 
   const pager =
     pages > 1
-      ? `<nav class="pager" aria-label="Pages">${
+      ? `<nav class="pager" aria-label="${tx('web.pages')}">${
           pageNo > 1
-            ? `<a href="${qs({ sort: q.sort, order: q.order, page: pageNo - 1 })}">← Prev</a>`
+            ? `<a href="${qs({ sort: q.sort, order: q.order, page: pageNo - 1 })}">${tx('web.prev')}</a>`
             : '<span></span>'
-        }<span>Page ${pageNo} of ${pages}</span>${
+        }<span>${tx('web.pageOf', { page: pageNo, pages })}</span>${
           pageNo < pages
-            ? `<a href="${qs({ sort: q.sort, order: q.order, page: pageNo + 1 })}">Next →</a>`
+            ? `<a href="${qs({ sort: q.sort, order: q.order, page: pageNo + 1 })}">${tx('web.next')}</a>`
             : '<span></span>'
         }</nav>`
       : '';
 
   const dirs = all.filter((x) => x.isDir).length;
-  const summary = `${dirs} folder${dirs === 1 ? '' : 's'}, ${all.length - dirs} file${all.length - dirs === 1 ? '' : 's'}`;
+  const summary = escapeHtml(`${tn(lang, 'web.folders', dirs)}, ${tn(lang, 'web.files', all.length - dirs)}`);
 
   // Works as a plain form without JS; app.js upgrades it to per-file progress bars.
   const uploadHtml = uploadUi
-    ? `<form class="upload" method="post" enctype="multipart/form-data" data-max-upload="${uploadUi.maxBytes}">
-<input class="upload-input" type="file" name="file" multiple required aria-label="Choose files to upload">
-<button class="upload-btn" type="submit">Upload</button><span class="upload-hint">Max ${escapeHtml(uploadUi.label)} per file</span></form>
-<ul class="uploads" id="uploads" aria-live="polite"></ul>`
+    ? `<form class="upload" method="post" enctype="multipart/form-data" data-max-upload="${uploadUi.maxBytes}" data-limit="${escapeHtml(uploadUi.label)}">
+<input class="upload-input" type="file" name="file" multiple required aria-label="${tx('web.chooseFiles')}">
+<button class="upload-btn" type="submit">${tx('web.upload')}</button><span class="upload-hint">${tx('web.maxPerFile', { limit: uploadUi.label })}</span></form>
+<ul class="uploads" id="uploads" aria-live="polite"></ul>${clientStrings(lang)}`
     : '';
 
   return page(
     levels.at(-1).name,
-    `<nav class="crumbs" aria-label="Breadcrumb">${crumbHtml}</nav>
+    `<nav class="crumbs" aria-label="${tx('web.breadcrumb')}">${crumbHtml}</nav>
 ${uploadHtml}
-<div class="toolbar"><input id="filter" class="filter" type="search" placeholder="Filter this page" aria-label="Filter this page" hidden>
-<span class="sort">Sort: ${sortLink('name', 'Name')} ${sortLink('size', 'Size')} ${sortLink('date', 'Date')}</span></div>
-${all.length ? `<ul class="list" id="list">${rows}</ul><p class="empty" id="no-match" hidden>No matches on this page.</p>` : '<p class="empty">This folder is empty.</p>'}
-${pager}<p class="summary">${summary}</p>`
+<div class="toolbar"><input id="filter" class="filter" type="search" placeholder="${tx('web.filter')}" aria-label="${tx('web.filter')}" hidden>
+<span class="sort">${tx('web.sort')} ${sortLink('name', tx('web.sortName'))} ${sortLink('size', tx('web.sortSize'))} ${sortLink('date', tx('web.sortDate'))}</span></div>
+${all.length ? `<ul class="list" id="list">${rows}</ul><p class="empty" id="no-match" hidden>${tx('web.noMatch')}</p>` : `<p class="empty">${tx('web.emptyFolder')}</p>`}
+${pager}<p class="summary">${summary}</p>`,
+    lang
   );
 }
 

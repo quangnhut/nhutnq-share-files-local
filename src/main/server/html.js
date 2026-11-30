@@ -2,6 +2,7 @@
 
 const { APP_NAME } = require('../../shared/constants');
 const { version } = require('./assets');
+const { normalizeLanguage } = require('../../shared/i18n');
 
 /** Escape text for HTML element content and quoted attributes. */
 function escapeHtml(s) {
@@ -28,9 +29,9 @@ function icon(kind) {
 }
 
 /** Full HTML page. `title` is escaped; `body` must already be safe HTML. */
-function page(title, body) {
+function page(title, body, lang) {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="${normalizeLanguage(lang)}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>${escapeHtml(title)} · ${APP_NAME}</title>

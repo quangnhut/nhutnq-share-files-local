@@ -65,3 +65,19 @@ test('uploads from other devices are off by default (product decision)', () => {
   assert.strictEqual(DEFAULTS.allowUpload, false);
   assert.strictEqual(createSettingsStore(tmpDir()).load().allowUpload, false);
 });
+
+test('Vietnamese is the default language, also for files saved before plan 14', () => {
+  assert.strictEqual(DEFAULTS.language, 'vi');
+  assert.strictEqual(DEFAULTS.introSeen, false);
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ version: 1, port: 4000 }));
+  assert.strictEqual(createSettingsStore(dir).load().language, 'vi');
+});
+
+test('an unknown language in the file falls back to Vietnamese', () => {
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ language: 'fr' }));
+  assert.strictEqual(createSettingsStore(dir).load().language, 'vi');
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ language: 'en' }));
+  assert.strictEqual(createSettingsStore(dir).load().language, 'en');
+});

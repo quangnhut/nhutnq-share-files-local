@@ -19,6 +19,8 @@ If port 3000 is taken, this app automatically tries 3001, 3002 … up to 3019. T
 Prefer a specific port? Change it in Settings (any value 1024 – 65535). Applied the next time you start the server.
 - Clean browser interface
 Devices on the network get a polished folder-listing page — click a folder to browse, click a file to download. Works on any browser, any OS, no app needed on the client.
+- Vietnamese & English
+The app opens in Vietnamese. Click the 🇺🇸 EN flag in the header to switch to English (🇻🇳 VI switches back). The window, tray menu and the pages phones see all change at once, no restart. A **?** button opens a short intro: main features and how to use the app step by step.
 
 ## Install (Windows 10/11, 64-bit)
 1. Download **`nhutnqShareFiles-Setup-<version>.exe`** (installer) or **`nhutnqShareFiles-<version>-portable.exe`** (no install, run from anywhere).
@@ -26,6 +28,7 @@ Devices on the network get a polished folder-listing page — click a folder to 
 3. No admin rights needed: it installs for your user only.
 4. The first time you click **Start Server**, Windows Firewall asks for access. Allow it on **Private networks** only, never Public.
 5. Uploads from other devices are **off by default**. To let phones add files, open ⚙ Settings and tick **Allow uploads from other devices**.
+6. The app starts in **Vietnamese** and shows a short intro the first time. Click the 🇺🇸 **EN** flag at the top for English.
 
 LAN only, 100% private: the app never connects to the internet, has no accounts, and sends no telemetry. Uninstalling keeps your settings unless you delete `%APPDATA%\nhutnqShareFiles`.
 

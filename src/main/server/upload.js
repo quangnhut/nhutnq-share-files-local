@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const busboy = require('busboy');
+const { t } = require('../../shared/i18n');
 
 const MAX_FILES = 20;
 const MAX_NAME_LENGTH = 200;
@@ -79,17 +80,19 @@ function discard(out, file) {
  *   maxBytes: number,                    // per file
  *   getFreeBytes: (dir: string) => Promise<number>,
  *   reply: (status: number, payload: { files?: {name: string, size: number}[], error?: string }) => void,
+ *   lang?: string,                       // language of the error messages (plan 14)
  * }} opts
  */
-async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply, onBytes = () => {} }) {
-  const tooBig = `File exceeds ${formatLimit(maxBytes)} limit`;
+async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply, onBytes = () => {}, lang }) {
+  const tooBig = t(lang, 'up.tooBig', { limit: formatLimit(maxBytes) });
+  const saveFailed = t(lang, 'up.saveFailed');
   const declared = Number(req.headers['x-file-size']);
   const length = Number(req.headers['content-length']);
   // Reject before reading the body when we already know it can't fit.
   if (declared > maxBytes || length > maxBytes * MAX_FILES + 1024 * 1024)
     return reply(413, { error: tooBig });
   if (length && length > (await getFreeBytes(dir))) {
-    return reply(507, { error: 'Not enough free space on the PC.' });
+    return reply(507, { error: t(lang, 'up.noSpace') });
   }
 
   let bb;
@@ -100,7 +103,7 @@ async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply, onBy
       limits: { fileSize: maxBytes, files: MAX_FILES, fields: 5, parts: MAX_FILES + 5 },
     });
   } catch {
-    return reply(400, { error: 'Expected a multipart/form-data upload.' });
+    return reply(400, { error: t(lang, 'up.notMultipart') });
   }
 
   const unfinished = new Map(); // part path → write stream
@@ -156,7 +159,7 @@ async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply, onBy
       new Promise((resolve) => {
         file.pipe(out);
         out.on('error', () => {
-          failure ??= { status: 500, error: 'Could not save the file.' };
+          failure ??= { status: 500, error: saveFailed };
           resolve();
         });
         out.on('finish', async () => {
@@ -169,7 +172,7 @@ async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply, onBy
             saved.push({ name: path.basename(final), size });
           } catch {
             if (final) fs.rm(final, { force: true }, () => {});
-            failure ??= { status: 500, error: 'Could not save the file.' };
+            failure ??= { status: 500, error: saveFailed };
           }
           resolve();
         });
@@ -177,12 +180,12 @@ async function handleUpload(req, res, { dir, maxBytes, getFreeBytes, reply, onBy
     );
   });
 
-  bb.on('filesLimit', () => (failure ??= { status: 413, error: `Too many files (max ${MAX_FILES}).` }));
-  bb.on('error', () => finish(400, { error: 'Malformed upload.' }));
+  bb.on('filesLimit', () => (failure ??= { status: 413, error: t(lang, 'up.tooMany', { max: MAX_FILES }) }));
+  bb.on('error', () => finish(400, { error: t(lang, 'up.malformed') }));
   bb.on('close', async () => {
     await Promise.all(jobs);
     if (failure) return finish(failure.status, { error: failure.error, files: saved });
-    if (!saved.length) return finish(400, { error: 'No file received.' });
+    if (!saved.length) return finish(400, { error: t(lang, 'up.noFile') });
     finish(201, { files: saved });
   });
 

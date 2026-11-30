@@ -46,8 +46,21 @@
     return { ok: true, value };
   }
 
+  // Same as i18n.js LANGUAGES (plan 14).
+  const LANGUAGES = ['vi', 'en'];
+
+  function validateLanguage(input) {
+    return LANGUAGES.includes(input) ? { ok: true, value: input } : { ok: false, error: 'Unknown language.' };
+  }
+
   // One validator per setting the UI may change.
-  const VALIDATORS = { port: validatePort, allowUpload: validateBoolean, stats: validateStats };
+  const VALIDATORS = {
+    port: validatePort,
+    allowUpload: validateBoolean,
+    stats: validateStats,
+    language: validateLanguage,
+    introSeen: validateBoolean,
+  };
 
   /**
    * @param {unknown} patch  e.g. { port: '8080' }

@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { DEFAULT_PORT } = require('../shared/constants');
+const { DEFAULT_LANGUAGE, normalizeLanguage } = require('../shared/i18n');
 
 const FILE_NAME = 'settings.json';
 
@@ -14,6 +15,8 @@ const DEFAULTS = Object.freeze({
   allowUpload: false, // off until the user turns it on in Settings
   firewallTipDismissed: false,
   trayHintShown: false,
+  language: DEFAULT_LANGUAGE, // 'vi' | 'en' (plan 14)
+  introSeen: false, // the intro dialog opens by itself until the user closes it once
 });
 
 function isPlainObject(v) {
@@ -49,7 +52,9 @@ function createSettingsStore(dir) {
       throw err;
     }
     try {
-      return mergeDefaults(DEFAULTS, JSON.parse(raw));
+      const s = mergeDefaults(DEFAULTS, JSON.parse(raw));
+      s.language = normalizeLanguage(s.language);
+      return s;
     } catch {
       // Corrupt file: keep a copy for the user, start from defaults.
       fs.renameSync(file, `${file}.corrupt-${Date.now()}`);

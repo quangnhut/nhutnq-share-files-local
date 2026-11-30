@@ -95,6 +95,7 @@ for (let i = 1; i <= 2500; i++) fs.writeFileSync(path.join(many, `f${i}.txt`), '
 
 let server;
 let port;
+let language = 'en';
 test.before(async () => {
   server = createFileServer({
     getShares: () => [
@@ -103,6 +104,7 @@ test.before(async () => {
     ],
     getPort: () => 0,
     host: '127.0.0.1',
+    getLanguage: () => language, // English unless a test switches it (plan 14)
   });
   ({ port } = await server.start());
 });
@@ -188,4 +190,39 @@ test('assets: versioned links, long cache, no external URLs; app favicon', async
   assert.strictEqual(fav.status, 200);
   assert.strictEqual(fav.headers['content-type'], 'image/x-icon');
   assert.match(fav.headers['cache-control'], /max-age=86400/);
+});
+
+test('Vietnamese pages: lang attribute, labels, UTF-8, same CSP (plan 14)', async () => {
+  language = 'vi';
+  try {
+    const home = await get('/');
+    assert.match(home.body, /<html lang="vi">/);
+    assert.match(home.body, /<h1 class="title">Thư mục chia sẻ<\/h1>/);
+    assert.match(home.body, /Share<\/span>\s*<span class="meta">5 mục<\/span>/);
+    assert.match(home.body, /Unplugged<\/span>\s*<span class="meta">Không khả dụng<\/span>/);
+    assert.match(home.headers['content-type'], /charset=utf-8/);
+
+    const folder = await get('/s/lst001/');
+    assert.match(folder.body, /<a href="\/">Trang chủ<\/a>/);
+    assert.match(folder.body, /placeholder="Lọc trang này"/);
+    assert.match(folder.body, />Kích thước</);
+    assert.match(folder.body, /2 thư mục, 3 tệp/);
+    assert.match(folder.body, />Xem<\/a>/);
+    assert.match(
+      folder.headers['content-security-policy'],
+      /^default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'$/
+    );
+
+    const pages = await get('/s/lst001/Many/');
+    assert.match(pages.body, /Trang 1\/3/);
+    assert.match(pages.body, />Sau →<\/a>/);
+
+    const missing = await get('/s/nope00/');
+    assert.strictEqual(missing.status, 404);
+    assert.match(missing.body, /<p>Không tìm thấy<\/p>/);
+  } finally {
+    language = 'en';
+  }
+  // Switching back needs no restart.
+  assert.match((await get('/')).body, /<html lang="en">[\s\S]*Shared folders/);
 });

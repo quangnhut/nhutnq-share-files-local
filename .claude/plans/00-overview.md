@@ -54,6 +54,7 @@ A lightweight Electron app that turns a Windows PC into a fast LAN file server. 
 | 06 | [Live stats bar](06-live-stats-bar.md) | 03 | M4 |
 | 07 | [System tray integration](07-system-tray.md) | 03 | M4 |
 | 13 | [Windows packaging](13-windows-packaging.md) | all | M5 Release |
+| 14 | [Languages (VI/EN) + intro](14-option-languages.md) | 03, 06, 07, 09, 10, 11 | M6 Localisation |
 
 Work in the table's order. Each plan has **Steps** (tick as you go), **Acceptance criteria**, and **Manual verification**.
 

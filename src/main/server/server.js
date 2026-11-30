@@ -9,6 +9,7 @@ const { createRouter } = require('./router');
 const { freeBytesOf } = require('./upload');
 const { createStats } = require('./stats');
 const { MAX_UPLOAD_BYTES } = require('../../shared/constants');
+const { DEFAULT_LANGUAGE } = require('../../shared/i18n');
 
 const MAX_REJECTIONS = 50;
 
@@ -18,6 +19,7 @@ const MAX_REJECTIONS = 50;
  *   getPort: () => number,               // requested base port, read at each start
  *   host?: string,
  *   getAllowUpload?: () => boolean,       // read on every upload, no restart needed
+ *   getLanguage?: () => string,           // 'vi' | 'en', read on every request (plan 14)
  *   upload?: { maxBytes?: number, getFreeBytes?: (dir: string) => Promise<number> }, // tests override
  *   getRemoteAddress?: (req: import('http').IncomingMessage) => string | undefined, // tests only
  * }} deps
@@ -27,6 +29,7 @@ function createFileServer({
   getPort,
   host = '0.0.0.0',
   getAllowUpload = () => false,
+  getLanguage = () => DEFAULT_LANGUAGE,
   upload = {},
   getRemoteAddress,
 }) {
@@ -53,6 +56,7 @@ function createFileServer({
     const router = createRouter({
       getShares,
       getAllowUpload,
+      getLanguage,
       upload: uploadOpts,
       onBytes: stats.recordBytes,
     });

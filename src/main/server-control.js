@@ -12,8 +12,16 @@ const IPC = require('../shared/ipc-channels');
  * @param {{ onStatus?: (status: object) => void }} [opts]  e.g. the tray (plan 07)
  */
 function registerServerControl(fileServer, { onStatus = () => {} } = {}) {
-  /** @type {{ state: 'stopped'|'starting'|'running'|'stopping'|'error', port: number|null, requestedPort: number|null, startedAt: number|null, error: string|null }} */
-  let status = { state: 'stopped', port: null, requestedPort: null, startedAt: null, error: null };
+  /** @type {{ state: 'stopped'|'starting'|'running'|'stopping'|'error', port: number|null, requestedPort: number|null, startedAt: number|null, error: string|null, errorCode: string|null, errorPorts: {from: number, to: number}|null }} */
+  let status = {
+    state: 'stopped',
+    port: null,
+    requestedPort: null,
+    startedAt: null,
+    error: null,
+    errorCode: null, // with errorPorts, lets the window and tray translate the error (plan 14)
+    errorPorts: null,
+  };
   let statsTimer = null;
 
   function pushStats() {
@@ -30,14 +38,21 @@ function registerServerControl(fileServer, { onStatus = () => {} } = {}) {
 
   async function start() {
     if (status.state !== 'stopped' && status.state !== 'error') return status;
-    set({ state: 'starting', error: null });
+    set({ state: 'starting', error: null, errorCode: null, errorPorts: null });
     try {
       const { port, requestedPort } = await fileServer.start();
       statsTimer = setInterval(pushStats, 1000);
       pushStats();
       return set({ state: 'running', port, requestedPort, startedAt: fileServer.status().startedAt });
     } catch (err) {
-      return set({ state: 'error', port: null, startedAt: null, error: err.message });
+      return set({
+        state: 'error',
+        port: null,
+        startedAt: null,
+        error: err.message,
+        errorCode: err.code ?? null,
+        errorPorts: err.ports ?? null,
+      });
     }
   }
 

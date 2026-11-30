@@ -2,7 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { trayModel } = require('../../src/main/tray-model');
+const { trayModel: model } = require('../../src/main/tray-model');
+
+// The English tests below; Vietnamese ones at the end (plan 14).
+const trayModel = (input) => model({ lang: 'en', ...input });
 
 const labels = (m) => m.menu.map((i) => (i.type === 'separator' ? '---' : i.label));
 
@@ -57,9 +60,14 @@ test('starting / stopping: busy item is disabled', () => {
 });
 
 test('error: shows the message, offers Start again', () => {
-  const m = trayModel({ status: { state: 'error', error: 'Ports 3000–3019 are all in use.' } });
+  const m = trayModel({
+    status: { state: 'error', errorCode: 'PORTS_IN_USE', errorPorts: { from: 3000, to: 3019 }, error: 'x' },
+  });
   assert.strictEqual(m.icon, 'idle');
-  assert.strictEqual(m.tooltip, 'nhutnqShareFiles — Ports 3000–3019 are all in use.');
+  assert.strictEqual(
+    m.tooltip,
+    'nhutnqShareFiles — Ports 3000–3019 are all in use. Choose another port in Settings.'
+  );
   assert.ok(labels(m).includes('Start Server'));
 });
 
@@ -67,4 +75,27 @@ test('tooltip stays under the Windows 127-character limit', () => {
   const m = trayModel({ status: { state: 'error', error: 'x'.repeat(300) } });
   assert.ok(m.tooltip.length <= 127, String(m.tooltip.length));
   assert.ok(m.tooltip.endsWith('…'));
+});
+
+test('Vietnamese (the default): menu and tooltip', () => {
+  const stopped = model({ status: { state: 'stopped' } });
+  assert.strictEqual(stopped.tooltip, 'nhutnqShareFiles — Đã dừng');
+  assert.deepStrictEqual(labels(stopped), ['Mở nhutnqShareFiles', '---', 'Bật máy chủ', '---', 'Thoát']);
+
+  const running = model({
+    lang: 'vi',
+    status: { state: 'running', port: 3000 },
+    devices: 2,
+    primaryUrl: 'http://192.168.1.20:3000',
+  });
+  assert.strictEqual(running.tooltip, 'nhutnqShareFiles — Đang chạy trên 192.168.1.20:3000 · 2 thiết bị');
+  assert.deepStrictEqual(labels(running), [
+    'Mở nhutnqShareFiles',
+    '---',
+    'Tắt máy chủ',
+    'Sao chép địa chỉ',
+    '---',
+    'Thoát',
+  ]);
+  assert.strictEqual(model({ lang: 'vi', status: { state: 'starting' } }).menu[2].label, 'Đang khởi động…');
 });

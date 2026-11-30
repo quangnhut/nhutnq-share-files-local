@@ -40,6 +40,7 @@ async function listenWithFallback(server, { host = '0.0.0.0', startPort, attempt
   }
   const err = new Error(`Ports ${startPort}–${lastPort} are all in use. Choose another port in Settings.`);
   err.code = 'PORTS_IN_USE';
+  err.ports = { from: startPort, to: lastPort }; // so the UI can say it in its own language (plan 14)
   throw err;
 }
 

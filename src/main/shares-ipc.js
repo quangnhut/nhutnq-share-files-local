@@ -5,6 +5,7 @@
 const { ipcMain, dialog, BrowserWindow } = require('electron');
 const IPC = require('../shared/ipc-channels');
 const { ShareError } = require('./shares');
+const { t } = require('../shared/i18n');
 
 const MAX_FOLDERS_PER_ADD = 100;
 
@@ -20,8 +21,9 @@ async function asResult(fn) {
 
 /**
  * @param {ReturnType<typeof import('./shares').createShareManager>} shares
+ * @param {{ getLanguage?: () => string }} [opts]
  */
-function registerSharesIpc(shares) {
+function registerSharesIpc(shares, { getLanguage = () => undefined } = {}) {
   async function broadcast() {
     const list = await shares.listShares();
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IPC.SHARES_CHANGED, list);
@@ -34,7 +36,7 @@ function registerSharesIpc(shares) {
     if (folders === null) {
       const win = BrowserWindow.fromWebContents(event.sender);
       const picked = await dialog.showOpenDialog(win, {
-        title: 'Choose folders to share',
+        title: t(getLanguage(), 'folders.dialogTitle'),
         properties: ['openDirectory', 'multiSelections'],
       });
       if (picked.canceled) return { added: [], skipped: [] };

@@ -12,13 +12,14 @@
   const portError = document.getElementById('port-error');
   const notice = document.getElementById('port-notice');
   const saveBtn = document.getElementById('settings-save');
+  const { t } = window.lang;
   let defaultPort = 3000;
 
   /** Instant feedback with the same validator main uses. */
   function checkPort() {
     const r = window.validate.validatePort(portInput.value);
     portError.hidden = r.ok;
-    portError.textContent = r.ok ? '' : r.error;
+    portError.textContent = r.ok ? '' : t('settings.portError');
     portInput.setAttribute('aria-invalid', String(!r.ok));
     saveBtn.disabled = !r.ok;
     return r;
@@ -67,7 +68,7 @@
     });
     if (!res.ok) {
       portError.hidden = false;
-      portError.textContent = res.error;
+      portError.textContent = t('settings.portError'); // the port is the only field that can fail
       return;
     }
 
@@ -77,7 +78,7 @@
       return;
     }
     dialog.close();
-    window.toast('Settings saved');
+    window.toast(t('settings.saved'));
   });
 
   document.getElementById('restart-now').addEventListener('click', async () => {

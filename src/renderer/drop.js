@@ -3,6 +3,7 @@
 // Drag folders from Explorer onto the window to share them (plan 05).
 (() => {
   const overlay = document.getElementById('drop-overlay');
+  const { t, tn } = window.lang;
 
   // Safety net: browsers repeat dragover at least every 350 ms while a drag hovers, so a
   // 1 s silence means the drag ended in a way that sent no dragleave. The overlay never sticks.
@@ -58,16 +59,16 @@
   /** "Added 2 folders · skipped a.txt — not a folder" */
   function summary(added, skipped) {
     const parts = [];
-    if (added.length) parts.push(`Added ${added.length} folder${added.length === 1 ? '' : 's'}`);
+    if (added.length) parts.push(tn('folders.added', added.length));
 
     const byReason = new Map();
     for (const s of skipped) {
-      const reason = s.reason.replace(/\.$/, '').toLowerCase();
+      const reason = t(`share.err.${s.code}`).replace(/\.$/, '').toLowerCase();
       byReason.set(reason, [...(byReason.get(reason) || []), s.path]);
     }
     for (const [reason, paths] of byReason) {
-      const what = paths.length === 1 ? baseName(paths[0]) : `${paths.length} items`;
-      parts.push(`skipped ${what} — ${reason}`);
+      const what = paths.length === 1 ? baseName(paths[0]) : tn('folders.items', paths.length);
+      parts.push(t('folders.skipped', { what, reason }));
     }
     const text = parts.join(' · ');
     return text.charAt(0).toUpperCase() + text.slice(1);

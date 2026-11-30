@@ -14,6 +14,7 @@ const { registerNetworkIpc } = require('./network-ipc');
 const { registerSettingsIpc } = require('./settings-ipc');
 const { getLanUrls } = require('./network');
 const { createTray } = require('./tray');
+const { t } = require('../shared/i18n');
 
 app.setName(APP_NAME);
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
@@ -94,18 +95,20 @@ if (!app.requestSingleInstanceLock()) {
       settings.save({ ...settings.load(), firewallTipDismissed: true });
     });
 
+    const getLanguage = () => settings.load().language; // plan 14: read live, no restart needed
     const shares = createShareManager({ store: settings });
-    registerSharesIpc(shares);
+    registerSharesIpc(shares, { getLanguage });
 
     const fileServer = createFileServer({
       getShares: shares.getShares,
       getPort: () => settings.load().port,
       getAllowUpload: () => settings.load().allowUpload, // read per request: no restart needed
+      getLanguage,
     });
     let tray = null;
     const control = registerServerControl(fileServer, { onStatus: () => tray?.refresh() });
     registerNetworkIpc({ getPort: () => fileServer.status().port });
-    registerSettingsIpc(settings);
+    registerSettingsIpc(settings, { onChange: () => tray?.refresh() });
 
     tray = createTray({
       getInput: () => {
@@ -115,6 +118,7 @@ if (!app.requestSingleInstanceLock()) {
           status,
           devices: fileServer.stats().devices,
           primaryUrl: urls.find((u) => u.primary)?.url ?? null,
+          lang: getLanguage(),
         };
       },
       onOpen: focusWindow,
@@ -126,7 +130,7 @@ if (!app.requestSingleInstanceLock()) {
     onHiddenToTray = () => {
       if (settings.load().trayHintShown) return;
       settings.save({ ...settings.load(), trayHintShown: true });
-      tray.notify(APP_NAME, `${APP_NAME} is still running in the tray. Use Quit there to exit.`);
+      tray.notify(APP_NAME, t(getLanguage(), 'tray.hint', { app: APP_NAME }));
     };
 
     // One quit path for everything (tray Quit, Cmd+Q, app.quit()): stop the server first, at most 5 s.

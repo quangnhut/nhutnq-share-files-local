@@ -58,6 +58,7 @@ test('all ports busy: readable error naming the range', async () => {
     await assert.rejects(listenWithFallback(server, { host: HOST, startPort: base, attempts: 2 }), {
       code: 'PORTS_IN_USE',
       message: `Ports ${base}–${base + 1} are all in use. Choose another port in Settings.`,
+      ports: { from: base, to: base + 1 }, // the UI words it in its own language (plan 14)
     });
     assert.strictEqual(server.listening, false);
   } finally {

@@ -88,3 +88,13 @@ test('validateSettingsPatch: stats takes a subset of the three show* booleans', 
     assert.strictEqual(validateSettingsPatch({ stats: bad }).ok, false, JSON.stringify(bad));
   }
 });
+
+test('validateSettingsPatch: language is vi or en; introSeen is a boolean (plan 14)', () => {
+  assert.deepStrictEqual(validateSettingsPatch({ language: 'en' }), { ok: true, value: { language: 'en' } });
+  assert.deepStrictEqual(validateSettingsPatch({ language: 'vi' }), { ok: true, value: { language: 'vi' } });
+  for (const bad of ['fr', '', 'EN', 1, null, ['vi']]) {
+    assert.strictEqual(validateSettingsPatch({ language: bad }).ok, false, JSON.stringify(bad));
+  }
+  assert.deepStrictEqual(validateSettingsPatch({ introSeen: true }), { ok: true, value: { introSeen: true } });
+  assert.strictEqual(validateSettingsPatch({ introSeen: 'yes' }).ok, false);
+});

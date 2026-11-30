@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -10,22 +10,66 @@
     <title>nhutnqShareFiles</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body class="is-loading">
     <header class="app-header">
       <h1>nhutnqShareFiles</h1>
-      <span class="tagline">LAN only · 100% private · no cloud</span>
+      <span class="tagline" data-i18n="app.tagline">LAN only · 100% private · no cloud</span>
       <span id="version" class="version"></span>
-      <button id="open-settings" class="icon-btn" type="button" title="Settings" aria-label="Settings">
+      <div class="lang-switch" role="group" aria-label="Language / Ngôn ngữ">
+        <button class="lang-btn" type="button" data-lang="vi" title="Tiếng Việt" aria-pressed="true">
+          <svg class="flag" viewBox="0 0 30 20" aria-hidden="true">
+            <rect width="30" height="20" fill="#da251d" />
+            <polygon
+              fill="#ffff00"
+              points="15,4 16.35,8.14 20.71,8.15 17.19,10.71 18.53,14.85 15,12.3 11.47,14.85 12.81,10.71 9.29,8.15 13.65,8.14"
+            />
+          </svg>
+          VI
+        </button>
+        <button class="lang-btn" type="button" data-lang="en" title="English" aria-pressed="false">
+          <svg class="flag" viewBox="0 0 30 20" aria-hidden="true">
+            <rect width="30" height="20" fill="#b22234" />
+            <path
+              fill="#fff"
+              d="M0 1.54h30v1.54H0zM0 4.62h30v1.54H0zM0 7.69h30v1.54H0zM0 10.77h30v1.54H0zM0 13.85h30v1.54H0zM0 16.92h30v1.54H0z"
+            />
+            <rect width="12" height="10.77" fill="#3c3b6e" />
+            <g fill="#fff">
+              <circle cx="2" cy="2" r=".6" /><circle cx="6" cy="2" r=".6" /><circle cx="10" cy="2" r=".6" />
+              <circle cx="4" cy="4.4" r=".6" /><circle cx="8" cy="4.4" r=".6" />
+              <circle cx="2" cy="6.8" r=".6" /><circle cx="6" cy="6.8" r=".6" /><circle cx="10" cy="6.8" r=".6" />
+              <circle cx="4" cy="9.2" r=".6" /><circle cx="8" cy="9.2" r=".6" />
+            </g>
+          </svg>
+          EN
+        </button>
+      </div>
+      <button
+        id="open-intro"
+        class="icon-btn"
+        type="button"
+        data-i18n-title="header.intro"
+        data-i18n-aria-label="header.intro"
+      >
+        ?
+      </button>
+      <button
+        id="open-settings"
+        class="icon-btn"
+        type="button"
+        data-i18n-title="header.settings"
+        data-i18n-aria-label="header.settings"
+      >
         ⚙
       </button>
     </header>
 
     <dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">
       <form id="settings-form" method="dialog" novalidate>
-        <h2 id="settings-title">Settings</h2>
+        <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
 
         <label class="field">
-          <span class="field-label">Port</span>
+          <span class="field-label" data-i18n="settings.port">Port</span>
           <span class="field-row">
             <input
               id="port-input"
@@ -36,37 +80,69 @@
               inputmode="numeric"
               required
             />
-            <button id="port-reset" class="link-btn" type="button">Reset to default</button>
+            <button id="port-reset" class="link-btn" type="button" data-i18n="settings.portReset">Reset to default</button>
           </span>
-          <span class="field-help">1024 – 65535. If it's busy, the next 19 ports are tried.</span>
+          <span class="field-help" data-i18n="settings.portHelp"
+            >1024 – 65535. If it's busy, the next 19 ports are tried.</span
+          >
           <span id="port-error" class="field-error" role="alert" hidden></span>
         </label>
 
         <div id="port-notice" class="tip" hidden>
-          <p>Port change applies next time you start the server.</p>
-          <button id="restart-now" class="btn btn-small btn-primary" type="button">Restart now</button>
+          <p data-i18n="settings.portNotice">Port change applies next time you start the server.</p>
+          <button id="restart-now" class="btn btn-small btn-primary" type="button" data-i18n="settings.restartNow">Restart now</button>
         </div>
 
         <label class="field field-check">
           <input id="allow-upload" type="checkbox" />
           <span>
-            <span class="field-label">Allow uploads from other devices</span>
-            <span class="field-help"
+            <span class="field-label" data-i18n="settings.allowUpload">Allow uploads from other devices</span>
+            <span class="field-help" data-i18n="settings.allowUploadHelp"
               >Devices on your Wi-Fi can add files (max 5000 MB each) to shared folders.</span
             >
           </span>
         </label>
 
         <fieldset class="field field-group">
-          <legend class="field-label">Stats bar</legend>
-          <label class="check"><input id="show-devices" type="checkbox" /> Connected devices</label>
-          <label class="check"><input id="show-speed" type="checkbox" /> Network speed</label>
-          <label class="check"><input id="show-uptime" type="checkbox" /> Server uptime</label>
+          <legend class="field-label" data-i18n="settings.statsBar">Stats bar</legend>
+          <label class="check"><input id="show-devices" type="checkbox" /> <span data-i18n="settings.showDevices">Connected devices</span></label>
+          <label class="check"><input id="show-speed" type="checkbox" /> <span data-i18n="settings.showSpeed">Network speed</span></label>
+          <label class="check"><input id="show-uptime" type="checkbox" /> <span data-i18n="settings.showUptime">Server uptime</span></label>
         </fieldset>
 
         <div class="dialog-actions">
-          <button id="settings-cancel" class="btn btn-secondary" type="button">Close</button>
-          <button id="settings-save" class="btn btn-primary" type="submit">Save</button>
+          <button id="settings-cancel" class="btn btn-secondary" type="button" data-i18n="common.close">Close</button>
+          <button id="settings-save" class="btn btn-primary" type="submit" data-i18n="common.save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="intro-dialog" class="dialog intro" aria-labelledby="intro-title">
+      <form method="dialog">
+        <h2 id="intro-title" data-i18n="intro.title">Welcome</h2>
+        <p data-i18n="intro.what"></p>
+        <h3 data-i18n="intro.featuresTitle">Main features</h3>
+        <ul class="intro-list">
+          <li data-i18n="intro.f1"></li>
+          <li data-i18n="intro.f2"></li>
+          <li data-i18n="intro.f3"></li>
+          <li data-i18n="intro.f4"></li>
+          <li data-i18n="intro.f5"></li>
+          <li data-i18n="intro.f6"></li>
+          <li data-i18n="intro.f7"></li>
+        </ul>
+        <h3 data-i18n="intro.stepsTitle">How to use it</h3>
+        <ol class="intro-steps">
+          <li data-i18n="intro.s1"></li>
+          <li data-i18n="intro.s2"></li>
+          <li data-i18n="intro.s3"></li>
+          <li data-i18n="intro.s4"></li>
+          <li data-i18n="intro.s5"></li>
+          <li data-i18n="intro.s6"></li>
+        </ol>
+        <p class="intro-credit"><span id="intro-author"></span> · <span id="intro-version"></span></p>
+        <div class="dialog-actions">
+          <button id="intro-ok" class="btn btn-primary" type="submit" data-i18n="common.gotIt">Got it</button>
         </div>
       </form>
     </dialog>
@@ -74,51 +150,48 @@
     <main>
       <section class="panel" aria-labelledby="folders-title">
         <div class="panel-head">
-          <h2 id="folders-title">Folders</h2>
-          <button id="add-folder" class="btn btn-primary btn-small" type="button">+ Add folder</button>
+          <h2 id="folders-title" data-i18n="folders.title">Folders</h2>
+          <button id="add-folder" class="btn btn-primary btn-small" type="button" data-i18n="folders.add">+ Add folder</button>
         </div>
         <p id="folders-msg" class="msg" role="status" aria-live="polite" hidden></p>
-        <p id="folders-empty" class="empty" hidden>Add a folder to start sharing.</p>
+        <p id="folders-empty" class="empty" data-i18n="folders.empty" hidden>Add a folder to start sharing.</p>
         <ul id="folder-list" class="folder-list"></ul>
       </section>
 
       <section class="panel" aria-labelledby="server-title">
-        <h2 id="server-title">Server</h2>
+        <h2 id="server-title" data-i18n="server.title">Server</h2>
         <div id="firewall-tip" class="tip" role="note" hidden>
-          <p>
-            <strong>Heads-up:</strong> the first time you start the server, Windows Firewall will ask for
-            access. Allow it on <strong>Private networks</strong> only, never Public.
-          </p>
-          <button id="firewall-tip-ok" class="btn btn-small btn-secondary" type="button">Got it</button>
+          <p><strong data-i18n="firewall.heading">Heads-up:</strong> <span data-i18n="firewall.text"></span></p>
+          <button id="firewall-tip-ok" class="btn btn-small btn-secondary" type="button" data-i18n="common.gotIt">Got it</button>
         </div>
         <div class="server-row">
           <button id="server-toggle" class="btn btn-primary btn-toggle" type="button">▶ Start Server</button>
           <p id="server-status" class="server-status" role="status" aria-live="polite">Stopped</p>
         </div>
         <p id="server-note" class="msg" hidden></p>
-        <p id="server-hint" class="msg" hidden>
-          No folders shared yet. Add one so devices have something to browse.
-        </p>
+        <p id="server-hint" class="msg" data-i18n="server.noFolders" hidden></p>
         <div id="urls" class="urls" hidden>
-          <p class="urls-help">Open this address on any phone, tablet or laptop on the same Wi-Fi:</p>
+          <p class="urls-help" data-i18n="urls.help"></p>
           <ul id="url-list" class="url-list"></ul>
         </div>
       </section>
     </main>
 
-    <footer id="stats-bar" class="stats-bar" aria-label="Server stats">
-      <span id="stat-devices" title="Devices that made a request in the last 60 seconds">● 0 devices</span>
-      <span id="stat-speed" title="↓ sent to devices · ↑ received from devices">↓ 0 B/s ↑ 0 B/s</span>
-      <span id="stat-uptime" title="Server uptime">⏱ 00:00:00</span>
+    <footer id="stats-bar" class="stats-bar" data-i18n-aria-label="stats.label">
+      <span id="stat-devices" data-i18n-title="stats.devicesTitle"></span>
+      <span id="stat-speed" data-i18n-title="stats.speedTitle">↓ 0 B/s ↑ 0 B/s</span>
+      <span id="stat-uptime" data-i18n-title="stats.uptimeTitle">⏱ 00:00:00</span>
     </footer>
 
     <div id="drop-overlay" class="drop-overlay" hidden>
-      <div class="drop-box">📁 Drop folders to share</div>
+      <div class="drop-box" data-i18n="folders.drop">📁 Drop folders to share</div>
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="../shared/validate.js"></script>
     <script src="../shared/format.js"></script>
+    <script src="../shared/i18n.js"></script>
+    <script src="lang.js"></script>
     <script src="toast.js"></script>
     <script src="folders.js"></script>
     <script src="drop.js"></script>
@@ -126,6 +199,7 @@
     <script src="server.js"></script>
     <script src="settings.js"></script>
     <script src="stats.js"></script>
+    <script src="intro.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>
